@@ -67,7 +67,8 @@ function loadPlugin({
   const buildRows = () => {
     for (const r of [...tree.children]) r.remove();
     for (const p of paths) {
-      const row = tree.createDiv({ cls: 'nav-folder-title', attr: { 'data-path': p } });
+      /* as in Obsidian: each title sits in its folder's container (.nav-folder), which the branch colour goes on */
+      const row = tree.createDiv({ cls: 'nav-folder' }).createDiv({ cls: 'nav-folder-title', attr: { 'data-path': p } });
       row.createDiv({ cls: 'nav-folder-title-content', text: p.split('/').pop() });
     }
   };
@@ -407,7 +408,7 @@ test('unload releases every row it claimed', async () => {
  * the number in front. */
 
 const NEW_LAYOUT = ['00 Daily Notes', '01 Inbox', '02 My Life', '03 Journal', '03 Journal/2026', '04 Notes', '04 Notes/Meetings',
-  '05 Contacts', '06 Sources', '07 Planner', '08 Workbench', '09 AI', '09 AI/Log', '10 Files', '10 Files/Images', '11 Databases', 'Notes'];
+  '05 Contacts', '06 Sources', '07 Planner', '08 Workbench', '08 Workbench/2026-11-28 ICOR for Life 3.0 release', '09 AI', '09 AI/Log', '10 Files', '10 Files/Images', '11 Databases', 'Notes'];
 const STAGES = (colors = {}) => ({
   input: { label: 'Input', color: colors.input || '#5271FC', folders: ['00 Daily Notes', '01 Inbox'] },
   control: { label: 'Control', color: colors.control || '#52F49A', folders: ['02 My Life', '03 Journal', '04 Notes', '05 Contacts', '06 Sources', '10 Files', '11 Databases'] },
@@ -450,14 +451,33 @@ test('each new top folder gets its stage colour from the schema\'s stages, with 
   assert.ok(!row(tree, 'Notes').hasAttribute('data-icor-kind'), 'a folder in no stage was claimed');
 });
 
-test('a folder inside a stage folder takes the stage colour; a date folder does not', async () => {
+test('a folder inside a stage folder takes the stage colour, a dated one too (0.13.0)', async () => {
   const { plugin, tree, ready } = loadPlugin({ folders: NEW_LAYOUT, schema: { folders: FOLDER_NOTES, stages: STAGES({ control: '#00aa55' }) } });
   await plugin.onload(); ready();
   const meetings = row(tree, '04 Notes/Meetings');
   assert.equal(meetings.getAttribute('data-icor-kind'), 'family');
   assert.equal(color(meetings), '#00aa55', 'Meetings does not carry its stage\'s colour');
   assert.match(meetings.style.getPropertyValue('--room-icon'), /messages-square/, 'Meetings lost its own icon');
-  assert.ok(!row(tree, '03 Journal/2026').hasAttribute('data-icor-kind'), 'a date folder was coloured');
+  for (const p of ['03 Journal/2026', '08 Workbench/2026-11-28 ICOR for Life 3.0 release']) {
+    const r = row(tree, p);
+    assert.equal(r.getAttribute('data-icor-kind'), 'family', `${p} is left plain`);
+    assert.equal(color(r), p.startsWith('03') ? '#00aa55' : '#fd63ff', `${p} does not carry its stage's colour`);
+  }
+});
+
+test('a coloured folder hands its colour to its contents: the branch on its container (0.13.0)', async () => {
+  const { plugin, tree, ready } = loadPlugin({ folders: NEW_LAYOUT, schema: { folders: FOLDER_NOTES, stages: STAGES({ output: '#aa00aa' }) } });
+  await plugin.onload(); ready();
+  const box = (p) => row(tree, p).parentElement;
+  for (const p of ['08 Workbench', '08 Workbench/2026-11-28 ICOR for Life 3.0 release', '04 Notes/Meetings']) {
+    assert.equal(box(p).getAttribute('data-icor-branch'), '1', `${p} does not hand its colour on`);
+    assert.ok(box(p).style.getPropertyValue('--room-branch-paper'), `${p} hands on no paper colour`);
+  }
+  assert.equal(box('08 Workbench').style.getPropertyValue('--room-branch'), '#aa00aa');
+  assert.ok(!box('Notes').hasAttribute('data-icor-branch'), 'a folder in no stage hands on a colour');
+  plugin.onunload();
+  assert.ok(!box('08 Workbench').hasAttribute('data-icor-branch'), 'unloading left the branch behind');
+  assert.equal(box('08 Workbench').style.getPropertyValue('--room-branch'), '', 'unloading left the branch colour behind');
 });
 
 test('a schema without stages falls back to the built-in stage map', async () => {

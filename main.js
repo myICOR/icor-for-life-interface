@@ -271,9 +271,10 @@ function buildStageMap(schema) {
 
 /* What a folder looks like because of its stage, or null when it is in none:
  * the top folder itself is drawn as a block with its label; every folder
- * inside it takes the stage's colour, except date folders (/2026/08) and AI
- * Chat session folders (2026-08-30_1312_...), which stay plain, as in the
- * theme. */
+ * inside it, at any depth, takes the stage's colour. Until 0.12.0 date folders
+ * (/2026/08) and AI Chat sessions stayed plain on a `/20` test, which also
+ * caught every dated Workbench folder ("08 Workbench/2026-11-28 ..."); since
+ * 0.13.0 (Tom, 2026-11-28) nothing inside a stage folder is left out. */
 function stageLook(stageMap, path) {
   if (!stageMap || typeof path !== 'string' || !path) return null;
   const parts = path.split('/');
@@ -282,7 +283,6 @@ function stageLook(stageMap, path) {
   if (parts.length === 1) {
     return { stage, defaults: { path, kind: 'room', color: stage.color, colorPaper: stage.colorPaper, icon: FOLDER_ICONS[path] || 'folder', label: path.replace(/^\d{2}\s+/, '') } };
   }
-  if (path.includes('/20')) return null;
   const name = parts[parts.length - 1];
   return { stage, defaults: { path, kind: 'family', color: stage.color, colorPaper: stage.colorPaper, icon: SUBFOLDER_ICONS[name] || 'folder', label: '' } };
 }
@@ -393,6 +393,16 @@ const MANAGED = 'data-icor-managed';
 const KIND = 'data-icor-kind';
 const STAGE_ATTR = 'data-icor-stage';
 const PROPS = ['--room-color', '--room-color-paper', '--room-icon', '--room-label'];
+/* The branch (0.13.0, INKLINE 1.11.0 section 1.3): a coloured folder hands its
+ * colour to everything inside it, files included. Set on the row's container
+ * (.nav-folder), so it inherits to every row below; the theme turns it into
+ * Obsidian's own row colours. The nearest coloured folder wins. */
+const BRANCH = 'data-icor-branch';
+const BRANCH_PROPS = ['--room-branch', '--room-branch-paper'];
+function branchOf(row) {
+  const el = row && row.parentElement;
+  return el && el.classList && el.classList.contains('nav-folder') ? el : null;
+}
 
 /* Serialise one of Obsidian's Lucide icons into the mask URL the theme reads.
  * `stroke="currentColor"` has no colour to inherit inside a data URI, so it is
@@ -1049,10 +1059,12 @@ class IcorInterfacePlugin extends Plugin {
     };
     if (cfg.kind === 'none') {
       for (const p of PROPS) row.style.removeProperty(p);
+      this.releaseBranch(row);
       return;
     }
     set('--room-color', cfg.color);
     set('--room-color-paper', cfg.colorPaper);
+    this.claimBranch(row, cfg);
     set('--room-icon', cfg.icon ? this.icon(cfg.icon) : null);
     set('--room-label', cfg.kind === 'room' ? JSON.stringify(cfg.label || this.defaultLabel(cfg.path)) : null);
   }
@@ -1062,6 +1074,24 @@ class IcorInterfacePlugin extends Plugin {
     row.removeAttribute(KIND);
     row.removeAttribute(STAGE_ATTR);
     for (const p of PROPS) row.style.removeProperty(p);
+    this.releaseBranch(row);
+  }
+
+  claimBranch(row, cfg) {
+    const el = branchOf(row);
+    if (!el) return;
+    if (!cfg.color) { this.releaseBranch(row); return; }
+    el.setAttribute(BRANCH, '1');
+    el.style.setProperty('--room-branch', cfg.color);
+    if (cfg.colorPaper) el.style.setProperty('--room-branch-paper', cfg.colorPaper);
+    else el.style.removeProperty('--room-branch-paper');
+  }
+
+  releaseBranch(row) {
+    const el = branchOf(row);
+    if (!el || !el.hasAttribute(BRANCH)) return;
+    el.removeAttribute(BRANCH);
+    for (const p of BRANCH_PROPS) el.style.removeProperty(p);
   }
 
   /* An edit to a stage folder becomes an override: the other folders keep
