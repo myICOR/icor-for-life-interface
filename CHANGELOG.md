@@ -7,6 +7,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
 Releases before 0.6.3 are described by their tags and release notes on
 GitHub; this file starts with 0.6.3.
 
+## 0.13.0 (2026-11-28)
+
+- A coloured folder hands its colour to everything inside it (Tom, 2026-11-28). Every folder this plugin colours, a stage
+  folder or one you gave a colour, now marks its container (`data-icor-branch`, with `--room-branch` and
+  `--room-branch-paper`), and INKLINE 1.11.0 colours the files, subfolders and chevrons below it from that, a step
+  softer. The nearest coloured folder wins. Unloading the plugin, or setting a folder to None, takes it off again.
+- Fixed: folders with a date in their name under a stage folder ("08 Workbench/2026-11-28 ...") stayed plain, because
+  the test that kept date folders (/2026/08) and AI Chat sessions plain matched them too. Nothing inside a stage folder
+  is left out any more.
+
+
 ## 0.11.0 (2026-11-23)
 
 - The file explorer's button row (New note, New folder, Change sort order, Auto-reveal current file, Collapse all) is hidden by default. A new setting, "Show Obsidian's file explorer buttons", brings Obsidian's row back exactly as it was.
