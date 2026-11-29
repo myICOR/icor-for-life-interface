@@ -59,7 +59,7 @@
 
 const {
   Plugin, PluginSettingTab, Setting, FuzzySuggestModal, AbstractInputSuggest, Modal,
-  getIcon, getIconIds, setIcon, setTooltip, Notice, TFolder, Platform,
+  getIcon, getIconIds, setIcon, setTooltip, Notice, TFolder, Platform, Menu,
 } = require('obsidian');
 
 /* --------------------------------------------------------------- switches --
@@ -324,6 +324,11 @@ const DEFAULT_SETTINGS = {
   /* where a note's properties show: 'top' (Obsidian's way), 'collapsed' (on top, folded), 'bottom' (under the note),
      'sidebar' (hidden in notes: Obsidian's own Properties in document: Hidden, and its File properties panel) */
   properties: 'top',
+  /* the left ribbon in three parts (Tom, 2026-11-29): the pinned ICOR icons on top, a More button that unfolds
+     every other icon, and Obsidian's file-tree tools at the bottom. Pinned by the title an icon was added with. */
+  ribbonSections: true,
+  ribbonPinned: ["Open today's daily note", 'Open the journal', 'Open the Planner', 'AI chat', 'Create new canvas'],
+  ribbonMoreOpen: false,
 };
 
 /* Before 0.9.0 these three lived in ICOR Objects; its settings are read once, on the first load here. */
@@ -351,6 +356,24 @@ const REVEAL_LABEL = 'Show the open note in the file tree';
 const COLLAPSE_ICON = 'chevrons-down-up';
 const EXPAND_ICON = 'chevrons-up-down';
 const COLLAPSE_LABEL = 'Collapse all folders';
+
+/* The ribbon's plan: each item's group and CSS order. Pinned icons keep the pinned list's order; every other icon keeps
+   Obsidian's order under More; the file-tree tools sit at the bottom. A hidden icon (Obsidian's own Ribbon menu) gets
+   no group, so it stays hidden. Pure, for the tests. */
+const RIBBON_BOTTOM = [COLLAPSE_LABEL, REVEAL_LABEL];
+function ribbonPlan(items, pinned, bottom) {
+  let firstBottom = Infinity;
+  const plan = items.map((it, i) => {
+    if (it.hidden) return null;
+    const b = bottom.indexOf(it.title);
+    if (b >= 0) { firstBottom = Math.min(firstBottom, b); return { group: 'bottom', order: 1000 + b }; }
+    const p = pinned.indexOf(it.title);
+    if (p >= 0) return { group: 'pinned', order: p };
+    return { group: 'more', order: 200 + i };
+  });
+  for (const p of plan) if (p && p.group === 'bottom' && p.order === 1000 + firstBottom) p.firstBottom = true;
+  return plan;
+}
 const EXPAND_LABEL = 'Expand all folders';
 
 /* The collapsible status bar. The two body classes are what styles.css
@@ -473,6 +496,8 @@ class IcorInterfacePlugin extends Plugin {
        the Ribbon menu lists); only its icon and tooltip follow the tree, the way the host's own button does. */
     this.collapseRibbonEl = this.addRibbonIcon(COLLAPSE_ICON, COLLAPSE_LABEL, () => { void this.toggleCollapseAll({ fromRibbon: true }); });
     this.addRibbonIcon(REVEAL_ICON, REVEAL_LABEL, () => this.revealActiveFile());
+    /* The ribbon in sections, once every plugin has added its icons, and again whenever one is added or removed. */
+    if (this.app.workspace && typeof this.app.workspace.onLayoutReady === 'function') this.app.workspace.onLayoutReady(() => this.startRibbonSections());
     /* Reveal has its command already: Obsidian's own, "Reveal current file in navigation". Collapse has none in the
        host, so it gets one here; it withdraws when there is no tree to fold. */
     this.addCommand({
@@ -613,6 +638,90 @@ class IcorInterfacePlugin extends Plugin {
       if (!PROPERTY_PLACES.includes(this.settings.properties)) this.settings.properties = 'top';
       if (changed) await this.saveData(this.settings);
     } catch (e) { console.warn('ICOR Interface: the settings from Objects could not be read', e); }
+  }
+
+
+  /* ------------------------------------------------------ the ribbon in sections --
+     Tom, 2026-11-29: "a dedicated ICOR for Life section with a More that unfolds any other items; pin icons to always
+     show; the daily note, journal, planner, bot and canvas pinned by default; then More; and at the bottom the
+     file-tree tools". Nothing is removed or re-added: each of Obsidian's ribbon buttons gets a group and a CSS order
+     (styles.css draws the rest), and the More button is the one element this adds. Obsidian's own hide-and-reorder
+     (right-click the ribbon's empty space) still works; a right-click on an icon pins or unpins it. */
+  startRibbonSections() {
+    const rib = this.app.workspace.leftRibbon;
+    const el = rib && rib.ribbonItemsEl;
+    if (!el || !Array.isArray(rib.items)) return;
+    this.arrangeRibbon();
+    let timer = 0;
+    const again = () => { window.clearTimeout(timer); timer = window.setTimeout(() => this.arrangeRibbon(), 50); };
+    const mo = new MutationObserver((records) => { if (records.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => !(n.classList && n.classList.contains('icor-ribbon-more'))))) again(); });
+    mo.observe(el, { childList: true });
+    this.register(() => {
+      mo.disconnect();
+      el.removeClass('icor-ribbon-sections', 'is-open');
+      el.querySelectorAll('.icor-ribbon-more').forEach((m) => m.remove());
+      el.querySelectorAll('[data-icor-ribbon]').forEach((b) => { b.removeAttribute('data-icor-ribbon'); b.style.removeProperty('order'); b.removeClass('icor-ribbon-bottom-first'); });
+    });
+    this.registerDomEvent(el, 'contextmenu', (ev) => {
+      if (!this.settings.ribbonSections) return;
+      const btn = ev.target && ev.target.closest ? ev.target.closest('.side-dock-ribbon-action') : null;
+      if (!btn || btn.hasClass('icor-ribbon-more')) return;
+      const item = rib.items.find((i) => i.buttonEl === btn);
+      if (!item || RIBBON_BOTTOM.includes(item.title)) return;
+      ev.preventDefault(); ev.stopPropagation();
+      const pinned = this.settings.ribbonPinned;
+      const at = pinned.indexOf(item.title);
+      const menu = new Menu();
+      const save = async () => { await this.saveData(this.settings); this.arrangeRibbon(); };
+      if (at < 0) menu.addItem((m) => m.setTitle('Pin to the top').setIcon('pin').onClick(async () => { pinned.push(item.title); await save(); }));
+      else {
+        menu.addItem((m) => m.setTitle('Unpin, into More').setIcon('pin-off').onClick(async () => { pinned.splice(at, 1); await save(); }));
+        if (at > 0) menu.addItem((m) => m.setTitle('Move up').setIcon('arrow-up').onClick(async () => { pinned.splice(at, 1); pinned.splice(at - 1, 0, item.title); await save(); }));
+        if (at < pinned.length - 1) menu.addItem((m) => m.setTitle('Move down').setIcon('arrow-down').onClick(async () => { pinned.splice(at, 1); pinned.splice(at + 1, 0, item.title); await save(); }));
+      }
+      menu.showAtMouseEvent(ev);
+    });
+  }
+
+  arrangeRibbon() {
+    const rib = this.app.workspace.leftRibbon;
+    const el = rib && rib.ribbonItemsEl;
+    if (!el || !Array.isArray(rib.items)) return;
+    const on = !!this.settings.ribbonSections;
+    el.toggleClass('icor-ribbon-sections', on);
+    let more = el.querySelector(':scope > .icor-ribbon-more');
+    if (!on) {
+      if (more) more.remove();
+      el.querySelectorAll('[data-icor-ribbon]').forEach((b) => { b.removeAttribute('data-icor-ribbon'); b.style.removeProperty('order'); b.removeClass('icor-ribbon-bottom-first'); });
+      return;
+    }
+    const plan = ribbonPlan(rib.items.map((i) => ({ title: i.title, hidden: !!i.hidden })), this.settings.ribbonPinned, RIBBON_BOTTOM);
+    rib.items.forEach((item, i) => {
+      const b = item.buttonEl;
+      if (!b) return;
+      const p = plan[i];
+      b.removeClass('icor-ribbon-bottom-first');
+      if (!p) { b.removeAttribute('data-icor-ribbon'); b.style.removeProperty('order'); return; }
+      b.setAttribute('data-icor-ribbon', p.group);
+      b.style.order = String(p.order);
+      if (p.firstBottom) b.addClass('icor-ribbon-bottom-first');
+    });
+    if (!more) {
+      more = el.createDiv({ cls: 'clickable-icon side-dock-ribbon-action icor-ribbon-more' });
+      more.addEventListener('click', async () => {
+        this.settings.ribbonMoreOpen = !this.settings.ribbonMoreOpen;
+        await this.saveData(this.settings);
+        this.arrangeRibbon();
+      });
+    }
+    const open = !!this.settings.ribbonMoreOpen;
+    const count = plan.filter((p) => p && p.group === 'more').length;
+    more.style.order = '100';
+    more.toggleClass('is-empty', count === 0);
+    setIcon(more, open ? 'chevrons-up' : 'more-horizontal');
+    more.setAttribute('aria-label', open ? 'Fewer icons' : `More icons (${count})`);
+    more.setAttribute('data-tooltip-position', 'right');
+    el.toggleClass('is-open', open);
   }
 
   /* Every ICOR for Life plugin keeps its launcher in Obsidian's ribbon (Tom, 2026-11-23), and nothing reroutes the
@@ -1543,6 +1652,17 @@ class IcorInterfaceSettingTab extends PluginSettingTab {
 
     this.renderAutoReveal(containerEl);
 
+    new Setting(containerEl)
+      .setName('The left ribbon in sections')
+      .setDesc('Your pinned ICOR for Life icons on top, a More button that unfolds every other icon, and the file-tree tools at the bottom. Right-click an icon to pin it, unpin it or move it. Off: the ribbon as Obsidian draws it.')
+      .addToggle((t) => t
+        .setValue(!!this.plugin.settings.ribbonSections)
+        .onChange(async (v) => {
+          this.plugin.settings.ribbonSections = v;
+          await this.plugin.saveSettings();
+          this.plugin.arrangeRibbon();
+        }));
+
     /* Not a theme class, so it is this plugin's whichever plugin owns the
        five above. */
     new Setting(containerEl)
@@ -1726,3 +1846,4 @@ IcorInterfacePlugin.resolveIcorFolders = resolveIcorFolders;
 IcorInterfacePlugin.buildStageMap = buildStageMap;
 
 module.exports = IcorInterfacePlugin;
+module.exports.ribbonPlan = ribbonPlan;

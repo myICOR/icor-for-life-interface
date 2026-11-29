@@ -686,7 +686,8 @@ test('turning the switch back on and unloading both bring the ribbon back', asyn
 
 test('the fallback rule hides the ribbon only under the class, the way INKLINE does, and can be undone', () => {
   const css = readFileSync(resolve(repo, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => /ribbon/.test(sel));
+  // the hide rules only: the ribbon-in-sections rules (0.14.0) arrange it and are guarded by their own class
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => /ribbon/.test(sel) && !/icor-ribbon-/.test(sel));
   assert.equal(rules.length, 2, 'the hide rule and the macOS inset');
   for (const [, sel, body] of rules) {
     for (const part of sel.split(',')) assert.match(part.trim(), /^body(\.[\w-]+|:not\([^)]*\))*\.icor-hide-ribbon\b/, `unscoped: ${part.trim()}`);
@@ -1340,4 +1341,28 @@ test('a deferred tree that is not folded yet is folded by the press that loads i
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(hostCollapse.clicks, 1);
   assert.equal(hostCollapse.folded, true);
+});
+
+/* THE RIBBON IN SECTIONS (0.14.0, Tom 2026-11-29): pinned icons on top in the pinned order, every other icon under
+   More in Obsidian's order, the file-tree tools at the bottom, hidden icons untouched. */
+test('the ribbon plan: pinned on top in their order, the rest under More, the file-tree tools at the bottom', () => {
+  const stub = new Proxy({}, { get: () => class {} });
+  const sandbox = { require: (n) => (n === 'obsidian' ? stub : nodeRequire(n)), module: { exports: {} }, window: {}, document: {} };
+  sandbox.exports = sandbox.module.exports;
+  vm.runInNewContext(source, sandbox);
+  const { ribbonPlan } = sandbox.module.exports;
+  const items = [
+    { title: 'Open dashboards' }, { title: 'Create new canvas' }, { title: "Open today's daily note" }, { title: 'Insert template', hidden: true },
+    { title: 'AI chat' }, { title: 'Show the open note in the file tree' }, { title: 'Collapse all folders' }, { title: 'Open the Planner' },
+  ];
+  const plan = ribbonPlan(items, ["Open today's daily note", 'Open the Planner', 'AI chat', 'Create new canvas'], ['Collapse all folders', 'Show the open note in the file tree']);
+  const by = Object.fromEntries(items.map((it, i) => [it.title, plan[i]]));
+  assert.equal(by["Open today's daily note"].group, 'pinned');
+  assert.ok(by["Open today's daily note"].order < by['Open the Planner'].order && by['Open the Planner'].order < by['AI chat'].order, 'pinned keep the pinned order');
+  assert.equal(by['Open dashboards'].group, 'more');
+  assert.equal(by['Insert template'], null, 'a hidden icon gets no group');
+  assert.equal(by['Collapse all folders'].group, 'bottom');
+  assert.ok(by['Collapse all folders'].firstBottom && !by['Show the open note in the file tree'].firstBottom, 'the first bottom tool carries the push');
+  assert.ok(by['Show the open note in the file tree'].order > by['Collapse all folders'].order);
+  assert.ok(by['Open dashboards'].order > 100 && by['Open dashboards'].order < 1000, 'More sits between the pinned and the bottom');
 });

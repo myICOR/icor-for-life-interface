@@ -360,3 +360,41 @@ body.icor-props-bottom .markdown-reading-view .markdown-preview-sizer > .mod-hea
 body.icor-props-bottom .markdown-reading-view .markdown-preview-sizer .metadata-container { order: 10; margin-top: 2em; }
 body.icor-props-bottom .markdown-reading-view .markdown-preview-sizer > .mod-footer { order: 11; }
 
+
+/* ------------------------------------------------- the ribbon in sections --
+   0.14.0 (Tom, 2026-11-29). main.js gives each of Obsidian's ribbon buttons a
+   group and an order; this draws them: the pinned ICOR icons on top, the More
+   button under a hairline, the rest only while More is open, and the
+   file-tree tools pushed to the bottom. Obsidian's own hidden icons get no
+   group and stay hidden. */
+.side-dock-actions.icor-ribbon-sections {
+  flex: 1 1 auto;
+}
+.side-dock-actions.icor-ribbon-sections > [data-icor-ribbon="more"] {
+  display: none;
+}
+.side-dock-actions.icor-ribbon-sections.is-open > [data-icor-ribbon="more"] {
+  display: flex;
+}
+.side-dock-actions.icor-ribbon-sections > .icor-ribbon-bottom-first {
+  margin-top: auto;
+}
+.side-dock-actions.icor-ribbon-sections > .icor-ribbon-more {
+  position: relative;
+  margin-top: 9px;
+  color: var(--text-faint);
+}
+.side-dock-actions.icor-ribbon-sections > .icor-ribbon-more::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 25%;
+  right: 25%;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.side-dock-actions.icor-ribbon-sections > .icor-ribbon-more.is-empty {
+  display: none;
+}
+.side-dock-actions.icor-ribbon-sections.is-open > .icor-ribbon-more {
+  color: var(--text-muted);
+}

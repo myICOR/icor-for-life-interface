@@ -7,6 +7,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 Releases before 0.6.3 are described by their tags and release notes on
 GitHub; this file starts with 0.6.3.
 
+## 0.14.0 (2026-11-29)
+
+- The left ribbon in sections (Tom). Your pinned ICOR for Life icons on top: today's daily note, the Journal, the
+  Planner, AI chat and a new canvas by default. Under a hairline, a More button unfolds every other icon (and folds
+  them away again; it remembers). Obsidian's file-tree tools, Collapse all folders and Show the open note, sit at the
+  bottom. Right-click an icon to pin it, unpin it into More, or move it up or down. Icons hidden in Obsidian's own
+  Ribbon menu stay hidden. Settings, ICOR Interface, "The left ribbon in sections" turns it off.
+
 ## 0.13.0 (2026-11-28)
 
 - A coloured folder hands its colour to everything inside it (Tom, 2026-11-28). Every folder this plugin colours, a stage
