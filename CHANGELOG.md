@@ -7,6 +7,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 Releases before 0.6.3 are described by their tags and release notes on
 GitHub; this file starts with 0.6.3.
 
+## 0.15.1
+
+- Licence: from this version on, PolyForm Shield 1.0.0, held by Paperless Movement, S.L. (source available: use it for anything, change it for your own use, no competing product or service). Earlier versions stay under the MIT License.
+
 ## 0.15.0
 
 - INKLINER (step 5 of the plan in the vault's `08 Workbench/2026-11-30 INKLINER Obsidian audit/`). One orange thing: the marker is no longer offered as a folder colour (a folder that already wears it keeps it), and the icon picker's glyphs, the diagram button's hover and the diagram viewer's controls lose it. The folder palette offers INKLINE's place lights Teams, Gold and ICOR AI beside the stages and the calmed hues.

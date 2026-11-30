@@ -1,9 +1,9 @@
 {
   "name": "icor-for-life-interface",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "scripts": {
     "test": "node --test test/*.test.mjs"
   },
-  "license": "MIT"
+  "license": "PolyForm-Shield-1.0.0"
 }
