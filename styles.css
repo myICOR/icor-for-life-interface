@@ -43,7 +43,7 @@ body.icor-hide-explorer-buttons .workspace-leaf-content[data-type="file-explorer
   display: inline-flex;
   width: 18px;
   height: 18px;
-  color: var(--ink-marker, var(--interactive-accent));
+  color: var(--ik-text-2, var(--text-muted));
 }
 
 .icor-if-icon-suggestion-glyph svg {
@@ -111,16 +111,17 @@ body.icor-hide-explorer-buttons .workspace-leaf-content[data-type="file-explorer
   background: transparent;
   border: none;
   box-shadow: none;
-  border-radius: var(--radius-s, 4px);
-  color: var(--text-muted);
+  border-radius: var(--ik-r-row, 8px);
+  color: var(--ik-text-2, var(--text-muted));
   cursor: var(--cursor, pointer);
   z-index: 1;
+  transition: background-color var(--ik-quick, 140ms ease), color var(--ik-quick, 140ms ease);
 }
 .icor-diag-btn svg { width: var(--icon-size, 18px); height: var(--icon-size, 18px); }
 
 .icor-diag-host button.icor-diag-btn:hover {
-  color: var(--ink-marker, #ff5a2d);
-  background-color: var(--background-modifier-hover);
+  color: var(--ik-text, var(--text-normal));
+  background-color: var(--ik-fill, var(--background-modifier-hover));
 }
 
 /* Live preview: sit LEFT of Obsidian's native </> edit affordance, which
@@ -195,11 +196,17 @@ body.icor-hide-explorer-buttons .workspace-leaf-content[data-type="file-explorer
   /* clear of the macOS traffic lights on the frameless window */
   left: 92px;
   pointer-events: none;
-  font-family: var(--ink-font-mono, ui-monospace, monospace);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--ink-marker, #ff5a2d);
+  /* a chip, not a mono kicker in the marker (0.15.0) */
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--ik-r-chip, 6px);
+  background: var(--ik-fill, var(--background-modifier-hover));
+  font-family: var(--ik-font-body, var(--font-interface));
+  font-size: var(--ik-t-meta, 12px);
+  font-weight: 500;
+  color: var(--ik-text-2, var(--text-muted));
 }
 
 .icor-diag-controls {
@@ -208,31 +215,34 @@ body.icor-hide-explorer-buttons .workspace-leaf-content[data-type="file-explorer
   right: 16px;
   bottom: 14px;
   display: flex;
-  gap: 6px;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--ik-r-card, 14px);
+  background: var(--ik-float-bg, var(--background-secondary));
+  box-shadow: var(--ik-float, 0 0 0 1px var(--background-modifier-border));
 }
 
 .icor-diag-ctl {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   padding: 0;
-  background: var(--ink-overlay, var(--background-primary));
-  border: 1px solid var(--ink-hairline-emphasis, var(--background-modifier-border));
-  border-radius: var(--ink-radius-control, 8px);
+  background: transparent;
+  border: 0;
+  border-radius: var(--ik-r-row, 8px);
   box-shadow: none;
-  color: var(--ink-paper-dim, var(--text-muted));
+  color: var(--ik-text-2, var(--text-muted));
   cursor: var(--cursor, pointer);
+  transition: background-color var(--ik-quick, 140ms ease), color var(--ik-quick, 140ms ease);
 }
-.theme-light .icor-diag-ctl {
-  background: var(--background-primary);
-  color: var(--text-muted);
-}
+/* hover is a fill and the icon brightens; the marker stays for the one action (0.15.0) */
 .icor-diag-ctl:hover {
-  color: var(--ink-marker, #ff5a2d);
-  border-color: var(--ink-marker, #ff5a2d);
+  color: var(--ik-text, var(--text-normal));
+  background: var(--ik-fill, var(--background-modifier-hover));
 }
+.icor-diag-ctl:focus-visible { outline: 1.5px solid var(--ik-marker, var(--interactive-accent)); outline-offset: 2px; }
 .icor-diag-ctl svg { width: 16px; height: 16px; }
 
 /* ------------------------------------------------------------- status bar --
@@ -293,10 +303,10 @@ body.icor-status-bar-collapsed .icor-status-bar-expand {
   width: calc(var(--icon-xs, 14px) + var(--size-4-2, 8px));
   height: calc(var(--icon-xs, 14px) + var(--size-4-2, 8px));
   padding: 0;
-  border-radius: 50%;
+  border-radius: var(--ik-r-row, 8px);
   background: var(--status-bar-background, var(--background-secondary));
-  border: 1px solid var(--status-bar-border-color, var(--background-modifier-border));
-  box-shadow: none;
+  border: 0;
+  box-shadow: var(--ik-edge, 0 0 transparent), 0 0 0 1px var(--ik-border, var(--background-modifier-border));
   color: var(--status-bar-text-color, var(--text-muted));
   cursor: var(--cursor, pointer);
 }
@@ -305,11 +315,12 @@ body.icor-status-bar-collapsed .icor-status-bar-expand {
   height: var(--icon-xs, 14px);
 }
 body.icor-status-bar-collapsed .icor-status-bar-expand:hover {
-  color: var(--text-normal);
-  background: var(--background-modifier-hover);
+  color: var(--ik-text, var(--text-normal));
+  background: var(--ik-fill, var(--background-modifier-hover));
 }
 body.icor-status-bar-collapsed .icor-status-bar-expand:focus-visible {
-  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+  outline: 1.5px solid var(--ik-marker, var(--interactive-accent));
+  outline-offset: 2px;
 }
 
 /* The hover reveal: at rest the button is invisible, and the pointer coming
@@ -319,7 +330,7 @@ body.icor-status-bar-collapsed .icor-status-bar-expand:focus-visible {
 @media (hover: hover) {
   body.icor-status-bar-collapsed.icor-status-bar-hover-reveal .icor-status-bar-expand {
     opacity: 0;
-    transition: opacity var(--anim-duration-fast, 140ms) var(--anim-motion-smooth, ease);
+    transition: opacity var(--ik-quick, 140ms ease);
   }
   body.icor-status-bar-collapsed.icor-status-bar-hover-reveal .icor-status-bar-zone:hover .icor-status-bar-expand,
   body.icor-status-bar-collapsed.icor-status-bar-hover-reveal .icor-status-bar-expand:focus-visible {
@@ -345,7 +356,7 @@ body.icor-props-folding .metadata-container.is-collapsed .metadata-properties-he
   margin-left: auto;
   padding-left: 12px;
   font-variant-numeric: tabular-nums;
-  opacity: 0.7;
+  color: var(--ik-text-2, var(--text-muted));
 }
 
 /* Under the note: the page becomes a column and the properties go last; the inline title stays first. Obsidian's
@@ -390,11 +401,19 @@ body.icor-props-bottom .markdown-reading-view .markdown-preview-sizer > .mod-foo
   top: -5px;
   left: 25%;
   right: 25%;
-  border-top: 1px solid var(--background-modifier-border);
+  border-top: 1px solid var(--ik-border, var(--background-modifier-border));
 }
 .side-dock-actions.icor-ribbon-sections > .icor-ribbon-more.is-empty {
   display: none;
 }
 .side-dock-actions.icor-ribbon-sections.is-open > .icor-ribbon-more {
   color: var(--text-muted);
+}
+
+/* ------------------------------------------------------- reduced motion --
+   (0.15.0) The hover reveal and the diagram controls stand still. */
+@media (prefers-reduced-motion: reduce) {
+  body.icor-status-bar-collapsed.icor-status-bar-hover-reveal .icor-status-bar-expand,
+  .icor-diag-ctl,
+  .icor-diag-host button.icor-diag-btn { transition: none; }
 }
