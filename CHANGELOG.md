@@ -7,6 +7,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 Releases before 0.6.3 are described by their tags and release notes on
 GitHub; this file starts with 0.6.3.
 
+## 0.15.0
+
+- INKLINER (step 5 of the plan in the vault's `08 Workbench/2026-11-30 INKLINER Obsidian audit/`). One orange thing: the marker is no longer offered as a folder colour (a folder that already wears it keeps it), and the icon picker's glyphs, the diagram button's hover and the diagram viewer's controls lose it. The folder palette offers INKLINE's place lights Teams, Gold and ICOR AI beside the stages and the calmed hues.
+- The diagram viewer's label is a quiet chip, not mono capitals in the marker; its zoom controls are 30 px icon buttons on one floating toolbar, lit from above, with a fill on hover.
+- The folded status bar's button is a rounded square with a lit edge; every keyboard ring is INKLINE's 1.5 px. The property count reads in the meta colour, not at reduced opacity. Motion uses INKLINE's quick ease and stands still under reduced motion.
+- A colour the contrast search cannot darken falls back to ink #090A0C, never pure black.
+- `test/inkliner.test.mjs` fails on a raw colour, mono type, a stray marker, or the marker back in the palette.
+
 ## 0.14.1
 
 - Refine is #F8A73E, the INKLINE stage colour (it was #FFB547), so the 09 AI folder, the ribbon and the theme agree (INKLINE 2.0.0).

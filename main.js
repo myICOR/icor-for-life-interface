@@ -109,21 +109,26 @@ const LEGACY_KEYS = {
   noHand: 'handwriting',
 };
 
-/* INKLINE's calmed hues, ink and paper, offered beside the stage colours
- * (palette(), below) so a folder can take one in a single pick; the colour
- * picker beside it takes anything else. The data key `room` in KINDS and the
+/* INKLINE's place lights (Teams, Gold, ICOR AI) and its calmed hues, ink and
+ * paper, offered beside the stage colours (palette(), below) so a folder can
+ * take one in a single pick; the colour picker beside it takes anything else.
+ * The marker is not offered (0.15.0): it marks the one action in a view, never
+ * a folder. The data key `room` in KINDS and the
  * `--room-*` properties keep their names: they are what saved settings and
  * the theme read. */
 const PALETTE = [
+  { key: 'teams',      name: 'Teams',      ink: '#8863f3', paper: '#5b3ac0' },
+  { key: 'gold',       name: 'Gold',       ink: '#e6c77e', paper: '#7d6220' },
+  { key: 'ai',         name: 'ICOR AI',    ink: '#1fc2b2', paper: '#0b7c72' },
   { key: 'yellow',     name: 'Yellow',     ink: '#c2a35c', paper: '#7f662f' },
   { key: 'terracotta', name: 'Terracotta', ink: '#c2765a', paper: '#9e4526' },
-  { key: 'marker',     name: 'Marker',     ink: '#ff5a2d', paper: '#b3401f' },
   { key: 'cyan',       name: 'Cyan',       ink: '#7a99a1', paper: '#4e6b73' },
   { key: 'success',    name: 'Sage',       ink: '#7d9a7f', paper: '#5e7a60' },
   { key: 'burgundy',   name: 'Burgundy',   ink: '#a87795', paper: '#7c5570' },
   { key: 'indigo',     name: 'Indigo',     ink: '#8087a6', paper: '#565e7e' },
   { key: 'rose',       name: 'Rose',       ink: '#b57a86', paper: '#8f5560' },
 ];
+const SAGE = PALETTE.find((p) => p.key === 'success');
 
 /* ---------------------------------------------------------------- stages --
  * The built-in stage map: exactly the `stages` of a 3.0 schema.json (the ICOR
@@ -219,7 +224,7 @@ function paperTone(hex) {
     const m = rgb.map((c) => Math.round((c * k) / 100));
     if ((ground + 0.05) / (luminance(m) + 0.05) >= 4.5) return `#${m.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
   }
-  return '#000000';
+  return '#090a0c';   /* ink, never pure black */
 }
 
 /* A colour from the schema goes into an inline style, so only a plain hex
@@ -1740,7 +1745,7 @@ class IcorInterfaceSettingTab extends PluginSettingTab {
         .setButtonText('Add folder')
         .setCta()
         .onClick(async () => {
-          this.plugin.settings.folders.push({ path: '', kind: 'family', color: PALETTE[4].ink, colorPaper: PALETTE[4].paper, icon: 'folder', label: '' });
+          this.plugin.settings.folders.push({ path: '', kind: 'family', color: SAGE.ink, colorPaper: SAGE.paper, icon: 'folder', label: '' });
           await this.plugin.saveSettings();
           this.display();
         }));
