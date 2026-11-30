@@ -413,7 +413,7 @@ const STAGES = (colors = {}) => ({
   input: { label: 'Input', color: colors.input || '#5271FC', folders: ['00 Daily Notes', '01 Inbox'] },
   control: { label: 'Control', color: colors.control || '#52F49A', folders: ['02 My Life', '03 Journal', '04 Notes', '05 Contacts', '06 Sources', '10 Files', '11 Databases'] },
   output: { label: 'Output', color: colors.output || '#FD63FF', folders: ['07 Planner', '08 Workbench'] },
-  refine: { label: 'Refine', color: colors.refine || '#FFB547', folders: ['09 AI'] },
+  refine: { label: 'Refine', color: colors.refine || '#F8A73E', folders: ['09 AI'] },
 });
 const FOLDER_NOTES = {
   '00 Daily Notes': 'your raw writing, one note a day',
@@ -484,7 +484,7 @@ test('a schema without stages falls back to the built-in stage map', async () =>
   for (const schema of [{ schema: 1, folders: FOLDER_NOTES }, undefined, 'not json at all']) {
     const { plugin, tree, ready } = loadPlugin({ folders: NEW_LAYOUT, schema });
     await plugin.onload(); ready();
-    const want = { input: '#5271fc', control: '#52f49a', output: '#fd63ff', refine: '#ffb547' };
+    const want = { input: '#5271fc', control: '#52f49a', output: '#fd63ff', refine: '#f8a73e' };
     for (const [path, stage] of Object.entries(STAGE_OF)) {
       assert.equal(color(row(tree, path)), want[stage], `${path} is not ${stage} with schema ${JSON.stringify(schema)}`);
     }

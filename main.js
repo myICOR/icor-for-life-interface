@@ -133,7 +133,7 @@ const BUILTIN_STAGES = {
   input:   { label: 'Input',   color: '#5271FC', folders: ['00 Daily Notes', '01 Inbox'] },
   control: { label: 'Control', color: '#52F49A', folders: ['02 My Life', '03 Journal', '04 Notes', '05 Contacts', '06 Sources', '10 Files', '11 Databases'] },
   output:  { label: 'Output',  color: '#FD63FF', folders: ['07 Planner', '08 Workbench'] },
-  refine:  { label: 'Refine',  color: '#FFB547', folders: ['09 AI'], about: '09 AI: what your AI did (Log), what it learned (Memory.md) and the weekly reviews (Reviews); the plugins (AI Chat, Connect, Focus) refine too' },
+  refine:  { label: 'Refine',  color: '#F8A73E', folders: ['09 AI'], about: '09 AI: what your AI did (Log), what it learned (Memory.md) and the weekly reviews (Reviews); the plugins (AI Chat, Connect, Focus) refine too' },
 };
 /* A vault from before the Workbench layout (2.x, early 3.0) whose schema has no
  * `stages`: its top folders, by full name, in the stage they became. Never

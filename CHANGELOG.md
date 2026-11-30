@@ -7,6 +7,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 Releases before 0.6.3 are described by their tags and release notes on
 GitHub; this file starts with 0.6.3.
 
+## 0.14.1
+
+- Refine is #F8A73E, the INKLINE stage colour (it was #FFB547), so the 09 AI folder, the ribbon and the theme agree (INKLINE 2.0.0).
+
 ## 0.14.0 (2026-11-29)
 
 - The left ribbon in sections (Tom). Your pinned ICOR for Life icons on top: today's daily note, the Journal, the
