@@ -1,9 +1,23 @@
 {
   "name": "icor-for-life-interface",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "private": true,
+  "description": "Set your vault's look in one place, the INKLINE look, where properties show, app controls as switches, and folder colours and icons by ICOR stage. Part of the ICOR for Life suite. Works best with the free ICOR for Life folder from myicor.com.",
+  "author": "Paperless Movement S.L.",
+  "license": "PolyForm-Shield-1.0.0",
+  "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "build": "node esbuild.config.mjs",
+    "check-build": "node esbuild.config.mjs --check",
+    "dev": "node esbuild.config.mjs --watch",
+    "lint": "eslint src esbuild.config.mjs eslint.config.mjs",
+    "pretest": "node esbuild.config.mjs --check",
+    "test": "node --test test/*.test.mjs",
+    "gate": "npm run build && npm run lint && npm test"
   },
-  "license": "PolyForm-Shield-1.0.0"
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "eslint": "^10.16.0",
+    "globals": "^14.0.0"
+  }
 }

@@ -43,8 +43,14 @@ open the pull request.
   readable in one pass gets merged; one that mixes concerns gets bounced
   with a `too-big` label.
 - Add or update tests for the behaviour you change.
-- Run the gate locally and paste its output into the pull request:
-  `npm test`.
+- The source is `src/` (ES modules); `main.js` is built from it by
+  esbuild and committed with it. Edit `src/`, never `main.js`, then
+  `npm run build` and commit both. Run `npm ci` once, then the gate, and
+  paste its output into the pull request: `npm run gate` (build, lint,
+  tests; the tests first check that `main.js` is what `src/` builds).
+  `npm run dev` rebuilds on every save.
+- `src/icor-kit.js` is the ICOR kit, copied from ICOR Objects. Never edit
+  it here.
 - Do not bump the version. Leave `manifest.json`, `package.json` and
   `versions.json` alone, and do not edit `CHANGELOG.md`: we bump the version
   and write the changelog at release, on our own cadence. A pull request

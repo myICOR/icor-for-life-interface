@@ -1,0 +1,4 @@
+# 1.13.1: main.js is built from src/; the build writes LF, so every checkout keeps LF and npm run check-build compares
+# the same bytes on every system.
+main.js text eol=lf
+src/** text eol=lf
