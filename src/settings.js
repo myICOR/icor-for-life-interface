@@ -69,6 +69,11 @@ const INTERFACE_COPY = {
     info: 'Write shows a note in full screen with nothing but its text (the command "Write: new note in full screen"). Before you type, a faint line fades in after two seconds: esc to leave, # to make a line an object. On, it never shows.',
   },
   write: { hintLeave: 'to leave', hintType: 'type', hintObject: 'to make this an object', done: 'Done' },
+  hideMarks: {
+    name: 'Hide formatting marks',
+    sub: 'Stars and brackets stay hidden, even on the word you edit.',
+    info: 'Stars, underscores, ==, ~~, backticks and link brackets stay hidden in Live Preview, also on the word you edit. Source mode shows them all. The command "Show formatting marks" shows them in the note in front, and hides them again.',
+  },
   chapters: {
     name: 'Chapter navigation',
     sub: 'A rail of headings in the margin of longer notes.',
@@ -249,6 +254,7 @@ function searchRows({ styleOwned = false, autoReveal = null, sections = true, ho
     { ...dropdown(C.obsidianIcons, 'ribbonObsidianIcons', OBSIDIAN_ICON_CHOICES), visible: sections },
     { ...toggle(C.keepActiveTabInView, 'keepActiveTabInView'), aliases: ['tabs', 'scroll'] },
     { ...toggle(C.openHtml, 'openHtml'), aliases: ['html', 'web page', 'artifact'] },
+    { ...toggle(C.hideMarks, 'hideMarks'), aliases: ['formatting', 'markdown', 'syntax', 'while you write', 'live preview', 'typora', 'stars', 'asterisks', 'brackets'] },
     { ...toggle(C.chapters, 'chapters'), aliases: ['headings', 'outline', 'table of contents', 'toc'] },
     { ...toggle(C.writeHideHint, 'writeHideHint'), aliases: ['write', 'full screen', 'focus mode', 'distraction free'] },
     dropdown(C.properties, 'properties', PROPERTY_CHOICES),
@@ -289,7 +295,7 @@ class IcorInterfaceSettingTab extends PluginSettingTab {
     if (key === 'properties') return this.propertiesValue();
     if (key === 'outlineDepth') return String(s.outlineDepth || 0);
     if (key === 'navStyle') return s.navStyle === 'rooms' ? 'rooms' : 'dense';
-    if (key === 'quickBar' || key === 'menuKeys' || key === 'appNavCounts' || key === 'chapters') return s[key] !== false;
+    if (key === 'quickBar' || key === 'menuKeys' || key === 'appNavCounts' || key === 'chapters' || key === 'hideMarks') return s[key] !== false;
     if (key === 'appNavOnStart') return ['nav', 'files'].includes(s.appNavOnStart) ? s.appNavOnStart : 'last';
     if (key === 'autoReveal') return plugin.autoRevealState() === true;
     return !!s[key];
@@ -311,6 +317,7 @@ class IcorInterfaceSettingTab extends PluginSettingTab {
     if (key === 'appNavOnStart') return this.set({ appNavOnStart: ['nav', 'files'].includes(value) ? value : 'last' });
     if (key === 'appNavCounts') { await this.set({ appNavCounts: value === true }); this.plugin.navCountsReset(); this.plugin.refreshNav(); return; }
     if (key === 'chapters') { await this.set({ chapters: value === true }); this.plugin.syncChapters(); return; }
+    if (key === 'hideMarks') { await this.set({ hideMarks: value === true }); this.plugin.refreshMarks(); return; }
     if (key === 'openHtml') { await this.set({ openHtml: value === true }); if (value === true) this.plugin.registerHtmlView(); return; }
     if (SEARCH_TOGGLES.includes(key)) return this.set({ [key]: value === true });
   }
@@ -405,6 +412,7 @@ class IcorInterfaceSettingTab extends PluginSettingTab {
       ...C.openHtml, value: plugin.settings.openHtml !== false,
       onChange: async (v) => { await this.set({ openHtml: v }); if (v) plugin.registerHtmlView(); },
     });
+    IcorKit.toggleRow(notes.body, { ...C.hideMarks, value: plugin.settings.hideMarks !== false, onChange: (v) => this.setControlValue('hideMarks', v) });
     IcorKit.toggleRow(notes.body, { ...C.chapters, value: plugin.settings.chapters !== false, onChange: (v) => this.setControlValue('chapters', v) });
     IcorKit.toggleRow(notes.body, { ...C.writeHideHint, value: !!plugin.settings.writeHideHint, onChange: (v) => this.set({ writeHideHint: v }) });
     const props = IcorKit.setRow(notes.body, C.properties);
