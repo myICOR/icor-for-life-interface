@@ -7139,6 +7139,28 @@ ${body}`;
   return __toCommonJS(index_exports);
 })();
 /* ICOR kit: END */
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
 
 // src/obsidian.js
 var {
@@ -7159,8 +7181,18 @@ var {
   Menu,
   FileView,
   ItemView,
-  MarkdownView
+  MarkdownView,
+  editorLivePreviewField,
+  editorInfoField
 } = require("obsidian");
+async function codemirror() {
+  try {
+    const [view, state, language] = await Promise.all([Promise.resolve().then(() => __toESM(require("@codemirror/view"), 1)), Promise.resolve().then(() => __toESM(require("@codemirror/state"), 1)), Promise.resolve().then(() => __toESM(require("@codemirror/language"), 1))]);
+    return view && view.ViewPlugin && state && state.StateEffect && language && language.syntaxTree ? { view, state, language } : null;
+  } catch {
+    return null;
+  }
+}
 
 // src/switches.js
 var SWITCHES = [
@@ -7538,7 +7570,9 @@ var DEFAULT_SETTINGS = {
   /* 1.8.0 (ICOR-65): the chapter rail on notes with a few headings or more */
   chapters: true,
   /* 1.12.0: Write's faint hint (esc to leave, # to make an object) kept away */
-  writeHideHint: false
+  writeHideHint: false,
+  /* 2.1.0: formatting marks (**, *, ==, ~~, backticks, link brackets) stay hidden in Live Preview, even under the cursor */
+  hideMarks: true
 };
 var FROM_OBJECTS = ["look", "showSystem", "properties"];
 var PROPERTY_PLACES = ["top", "collapsed", "bottom", "sidebar"];
@@ -8492,6 +8526,11 @@ var INTERFACE_COPY = {
     info: 'Write shows a note in full screen with nothing but its text (the command "Write: new note in full screen"). Before you type, a faint line fades in after two seconds: esc to leave, # to make a line an object. On, it never shows.'
   },
   write: { hintLeave: "to leave", hintType: "type", hintObject: "to make this an object", done: "Done" },
+  hideMarks: {
+    name: "Hide formatting marks",
+    sub: "Stars and brackets stay hidden, even on the word you edit.",
+    info: 'Stars, underscores, ==, ~~, backticks and link brackets stay hidden in Live Preview, also on the word you edit. Source mode shows them all. The command "Show formatting marks" shows them in the note in front, and hides them again.'
+  },
   chapters: {
     name: "Chapter navigation",
     sub: "A rail of headings in the margin of longer notes.",
@@ -8653,6 +8692,7 @@ function searchRows({ styleOwned = false, autoReveal = null, sections = true, ho
     { ...dropdown(C.obsidianIcons, "ribbonObsidianIcons", OBSIDIAN_ICON_CHOICES), visible: sections },
     { ...toggle(C.keepActiveTabInView, "keepActiveTabInView"), aliases: ["tabs", "scroll"] },
     { ...toggle(C.openHtml, "openHtml"), aliases: ["html", "web page", "artifact"] },
+    { ...toggle(C.hideMarks, "hideMarks"), aliases: ["formatting", "markdown", "syntax", "while you write", "live preview", "typora", "stars", "asterisks", "brackets"] },
     { ...toggle(C.chapters, "chapters"), aliases: ["headings", "outline", "table of contents", "toc"] },
     { ...toggle(C.writeHideHint, "writeHideHint"), aliases: ["write", "full screen", "focus mode", "distraction free"] },
     dropdown(C.properties, "properties", PROPERTY_CHOICES),
@@ -8688,7 +8728,7 @@ var IcorInterfaceSettingTab = class extends PluginSettingTab {
     if (key === "properties") return this.propertiesValue();
     if (key === "outlineDepth") return String(s.outlineDepth || 0);
     if (key === "navStyle") return s.navStyle === "rooms" ? "rooms" : "dense";
-    if (key === "quickBar" || key === "menuKeys" || key === "appNavCounts" || key === "chapters") return s[key] !== false;
+    if (key === "quickBar" || key === "menuKeys" || key === "appNavCounts" || key === "chapters" || key === "hideMarks") return s[key] !== false;
     if (key === "appNavOnStart") return ["nav", "files"].includes(s.appNavOnStart) ? s.appNavOnStart : "last";
     if (key === "autoReveal") return plugin.autoRevealState() === true;
     return !!s[key];
@@ -8720,6 +8760,11 @@ var IcorInterfaceSettingTab = class extends PluginSettingTab {
     if (key === "chapters") {
       await this.set({ chapters: value === true });
       this.plugin.syncChapters();
+      return;
+    }
+    if (key === "hideMarks") {
+      await this.set({ hideMarks: value === true });
+      this.plugin.refreshMarks();
       return;
     }
     if (key === "openHtml") {
@@ -8829,6 +8874,7 @@ var IcorInterfaceSettingTab = class extends PluginSettingTab {
         if (v) plugin.registerHtmlView();
       }
     });
+    IcorKit.toggleRow(notes.body, { ...C.hideMarks, value: plugin.settings.hideMarks !== false, onChange: (v) => this.setControlValue("hideMarks", v) });
     IcorKit.toggleRow(notes.body, { ...C.chapters, value: plugin.settings.chapters !== false, onChange: (v) => this.setControlValue("chapters", v) });
     IcorKit.toggleRow(notes.body, { ...C.writeHideHint, value: !!plugin.settings.writeHideHint, onChange: (v) => this.set({ writeHideHint: v }) });
     const props = IcorKit.setRow(notes.body, C.properties);
@@ -9224,6 +9270,7 @@ var IcorInterfacePlugin = class extends Plugin {
     this.startAppNav(saved);
     this.startChapters();
     this.startWrite();
+    this.startMarks();
     this.registerHtmlView();
     this.addCommand({
       id: "toggle-status-bar",
@@ -14979,6 +15026,272 @@ var WRITE_METHODS = {
   }
 };
 
+// src/marks.js
+var MARKS_COMMAND = "show-formatting-marks";
+var INLINE_KINDS = ["strong", "em", "highlight", "strikethrough"];
+var LEAVE = ["hmd-codeblock", "formatting-code-block", "hmd-frontmatter", "footref", "hmd-footnote", "hmd-barelink", "math", "comment"];
+function markTokens(tokens) {
+  const out = [];
+  let embed = false;
+  let wiki = null;
+  let url = null;
+  for (const t of tokens || []) {
+    const c = new Set(String(t.name || "").split("_"));
+    const lastWiki = wiki, lastUrl = url;
+    wiki = null;
+    url = null;
+    if (LEAVE.some((k) => c.has(k))) continue;
+    if (lastUrl && (c.has("formatting-link-string") || c.has("url"))) {
+      lastUrl.to = t.to;
+      if (!(c.has("formatting-link-string") && t.text === ")")) url = lastUrl;
+      continue;
+    }
+    if (c.has("formatting-link-start")) {
+      embed = c.has("formatting-embed");
+      if (!embed) {
+        wiki = { from: t.from, to: t.to, kind: "link", open: true, close: false };
+        out.push(wiki);
+      }
+      continue;
+    }
+    if (c.has("formatting-link-end")) {
+      if (!embed) out.push({ from: t.from, to: t.to, kind: "link", open: false, close: true });
+      embed = false;
+      continue;
+    }
+    if (lastWiki && (c.has("link-has-alias") || c.has("link-alias-pipe"))) {
+      lastWiki.to = t.to;
+      wiki = lastWiki;
+      continue;
+    }
+    if (c.has("formatting-link") && c.has("link") && !embed) {
+      if (t.text === "[") out.push({ from: t.from, to: t.to, kind: "mdlink", open: true, close: false });
+      else if (t.text === "]") {
+        url = { from: t.from, to: t.to, kind: "mdlink", open: false, close: true };
+        out.push(url);
+      }
+      continue;
+    }
+    const kinds = INLINE_KINDS.filter((k) => c.has(`formatting-${k}`));
+    if (c.has("formatting-code") && c.has("inline-code")) kinds.push("code");
+    if (!kinds.length) continue;
+    const end = kinds.some((k) => c.has(`formatting-${k}-end`));
+    out.push({ from: t.from, to: t.to, kind: kinds.join("+"), open: !end, close: end });
+  }
+  return out.filter((m) => m.to > m.from);
+}
+function hiddenRanges(marks) {
+  const out = [];
+  for (const m of [...marks || []].sort((a, b) => a.from - b.from)) {
+    const last = out[out.length - 1];
+    if (last && m.from <= last.to) last.to = Math.max(last.to, m.to);
+    else out.push({ from: m.from, to: m.to });
+  }
+  return out;
+}
+function visibleRuns(ranges, heads) {
+  return (ranges || []).filter((r) => !(heads || []).some((h) => h > r.from && h < r.to));
+}
+function hopFrom(ranges, pos, forward) {
+  for (const r of ranges || []) {
+    if (forward && r.from === pos && r.to > pos) return r.to;
+    if (!forward && r.to === pos && r.from < pos) return r.from;
+  }
+  return pos;
+}
+function emptyPair(marks, from, to) {
+  let a = from, b = to;
+  for (; ; ) {
+    const L = (marks || []).find((m) => m.open && m.to === a);
+    const R = (marks || []).find((m) => m.close && m.from === b);
+    if (!L || !R || L.kind !== R.kind) break;
+    a = L.from;
+    b = R.to;
+  }
+  return a === from && b === to ? null : [a, b];
+}
+function tokensIn(syntaxTree, state, from, to) {
+  const out = [];
+  syntaxTree(state).iterate({
+    from,
+    to,
+    enter: (n) => {
+      if (n.from >= n.to || n.name === "Document" || n.name.startsWith("HyperMD-")) return;
+      out.push({ from: n.from, to: n.to, name: n.name, text: n.to - n.from <= 2 ? state.sliceDoc(n.from, n.to) : "" });
+    }
+  });
+  return out;
+}
+function formattingMarksExtension(plugin, cm) {
+  const { ViewPlugin, Decoration, keymap } = cm.view;
+  const { Prec, RangeSetBuilder, EditorSelection, EditorState, StateEffect } = cm.state;
+  const { syntaxTree } = cm.language;
+  const refresh = StateEffect.define();
+  plugin.marksRefreshEffect = refresh;
+  plugin.marksEditorOf = (el) => cm.view.EditorView.findFromDOM(el);
+  class HiddenMark extends cm.view.WidgetType {
+    eq() {
+      return true;
+    }
+    toDOM(view) {
+      const el = view.dom.ownerDocument.createElement("span");
+      el.className = "icor-hidden-mark";
+      return el;
+    }
+    ignoreEvent() {
+      return false;
+    }
+  }
+  const hide = Decoration.replace({ widget: new HiddenMark() });
+  const livePreview = (state) => {
+    try {
+      return !!editorLivePreviewField && state.field(editorLivePreviewField, false) === true;
+    } catch {
+      return false;
+    }
+  };
+  const pathOf = (state) => {
+    let info = null;
+    try {
+      info = editorInfoField ? state.field(editorInfoField, false) : null;
+    } catch {
+      info = null;
+    }
+    const file = info && info.file || plugin.app.workspace.getActiveFile();
+    return file ? file.path : "";
+  };
+  const active = (state) => plugin.settings.hideMarks !== false && livePreview(state) && !plugin.marksShownIn(pathOf(state));
+  const lineMarks = (state, from, to) => markTokens(tokensIn(syntaxTree, state, state.doc.lineAt(from).from, state.doc.lineAt(to).to));
+  const hider = ViewPlugin.fromClass(class {
+    constructor(view) {
+      this.on = active(view.state);
+      this.decorations = this.build(view);
+    }
+    update(u) {
+      const on = active(u.state);
+      const asked = u.transactions.some((tr) => tr.effects.some((e) => e.is(refresh)));
+      if ((u.view.composing || u.view.compositionStarted) && !asked) {
+        if (u.docChanged) this.decorations = this.decorations.map(u.changes);
+        this.stale = true;
+        return;
+      }
+      if (this.stale || on !== this.on || asked || u.docChanged || u.viewportChanged || u.selectionSet || syntaxTree(u.startState) !== syntaxTree(u.state)) {
+        this.on = on;
+        this.stale = false;
+        this.decorations = this.build(u.view);
+      }
+    }
+    build(view) {
+      if (!this.on) return Decoration.none;
+      const b = new RangeSetBuilder();
+      const heads = view.state.selection.ranges.map((r) => r.head);
+      let last = -1;
+      for (const { from, to } of view.visibleRanges) {
+        for (const r of visibleRuns(hiddenRanges(lineMarks(view.state, from, to)), heads)) {
+          if (r.from < last) continue;
+          b.add(r.from, r.to, hide);
+          last = r.to;
+        }
+      }
+      return b.finish();
+    }
+  }, { decorations: (p) => p.decorations });
+  const stepOver = (forward, extend) => (view) => {
+    const st = view.state;
+    if (!active(st)) return false;
+    let moved = false;
+    const ranges = st.selection.ranges.map((r) => {
+      if (!extend && !r.empty) return r;
+      const p = hopFrom(hiddenRanges(lineMarks(st, r.head, r.head)), r.head, forward);
+      if (p === r.head) return r;
+      moved = true;
+      return extend ? EditorSelection.range(r.anchor, p) : EditorSelection.cursor(p);
+    });
+    if (moved) view.dispatch({ selection: EditorSelection.create(ranges, st.selection.mainIndex) });
+    return false;
+  };
+  const keys = [];
+  for (const [k, fwd] of [["ArrowLeft", false], ["ArrowRight", true]]) {
+    for (const mod of ["", "Alt-", "Ctrl-"]) {
+      keys.push({ key: `${mod}${k}`, run: stepOver(fwd, false) }, { key: `Shift-${mod}${k}`, run: stepOver(fwd, true) });
+    }
+  }
+  for (const [k, fwd] of [["Backspace", false], ["Delete", true]]) {
+    for (const mod of ["", "Alt-", "Ctrl-"]) keys.push({ key: `${mod}${k}`, run: stepOver(fwd, false) });
+  }
+  const pairs = EditorState.transactionFilter.of((tr) => {
+    if (!tr.docChanged || !(tr.isUserEvent("delete") || tr.isUserEvent("cut"))) return tr;
+    const st = tr.startState;
+    if (!active(st)) return tr;
+    const extra = [];
+    let cursor = null;
+    tr.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
+      if (inserted.length || fromA === toA) return;
+      const wider = emptyPair(lineMarks(st, fromA, toA), fromA, toA);
+      if (!wider) return;
+      const a = tr.changes.mapPos(wider[0], -1), b = tr.changes.mapPos(wider[1], 1);
+      extra.push({ from: a, to: fromB }, { from: fromB, to: b });
+      if (cursor === null) cursor = a;
+    });
+    if (!extra.length) return tr;
+    const spec = { changes: extra.filter((c) => c.to > c.from), sequential: true };
+    if (cursor !== null && st.selection.ranges.length === 1) spec.selection = EditorSelection.cursor(cursor);
+    return [tr, spec];
+  });
+  return [hider, Prec.highest(keymap.of(keys)), pairs];
+}
+var MARKS_METHODS = {
+  /* onload: the extension (it reads the setting on every update, so it is registered once) and the command. */
+  startMarks() {
+    this.marksShown = /* @__PURE__ */ new Set();
+    const extension = [];
+    if (typeof this.registerEditorExtension === "function") this.registerEditorExtension(extension);
+    this.marksReady = codemirror().then((cm) => {
+      if (!cm || this.marksUnloaded) return false;
+      extension.push(formattingMarksExtension(this, cm));
+      if (this.app.workspace && typeof this.app.workspace.updateOptions === "function") this.app.workspace.updateOptions();
+      return true;
+    });
+    if (typeof this.register === "function") this.register(() => {
+      this.marksUnloaded = true;
+    });
+    this.addCommand({
+      id: MARKS_COMMAND,
+      name: "Show formatting marks",
+      icon: "pilcrow",
+      checkCallback: (checking) => {
+        const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+        if (this.settings.hideMarks === false || !view || !view.file) return false;
+        if (!checking) this.toggleMarksIn(view.file.path);
+        return true;
+      }
+    });
+  },
+  marksShownIn(path) {
+    return !!(this.marksShown && path && this.marksShown.has(path));
+  },
+  /* The command: the marks in this note shown, or hidden again. */
+  toggleMarksIn(path) {
+    const shown = !this.marksShown.has(path);
+    if (shown) this.marksShown.add(path);
+    else this.marksShown.delete(path);
+    this.refreshMarks();
+    new Notice(shown ? "Formatting marks shown in this note" : "Formatting marks hidden again", 2e3);
+  },
+  /* Every open editor draws its marks again (the setting or the command changed), the table cells' own editors too. */
+  refreshMarks() {
+    const effect = this.marksRefreshEffect, find = this.marksEditorOf;
+    if (!effect || !find) return;
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      if (!(leaf.view instanceof MarkdownView) || !leaf.view.containerEl) return;
+      for (const el of Array.from(leaf.view.containerEl.querySelectorAll(".cm-editor"))) {
+        const cmView = find(el);
+        if (cmView && typeof cmView.dispatch === "function") cmView.dispatch({ effects: effect.of(null) });
+      }
+    });
+  }
+};
+
 // src/diagrams.js
 var ZOOM_MIN = 0.2;
 var ZOOM_MAX = 8;
@@ -15188,7 +15501,7 @@ function installDiagramMethods(IcorInterfacePlugin2) {
 }
 
 // src/main.js
-Object.assign(IcorInterfacePlugin.prototype, APP_NAV_METHODS, NARROW_METHODS, PLACE_METHODS, WORKBENCH_METHODS, COUNT_METHODS, CHAPTER_METHODS, WRITE_METHODS);
+Object.assign(IcorInterfacePlugin.prototype, APP_NAV_METHODS, NARROW_METHODS, PLACE_METHODS, WORKBENCH_METHODS, COUNT_METHODS, CHAPTER_METHODS, WRITE_METHODS, MARKS_METHODS);
 installDiagramMethods(IcorInterfacePlugin);
 IcorInterfacePlugin.resolveIcorFolders = resolveIcorFolders;
 IcorInterfacePlugin.buildStageMap = buildStageMap;
@@ -15293,3 +15606,10 @@ module.exports.writeChromeRestore = writeChromeRestore;
 module.exports.writeHint = writeHint;
 module.exports.writeBrowserWindow = writeBrowserWindow;
 module.exports.WRITE_METHODS = WRITE_METHODS;
+module.exports.markTokens = markTokens;
+module.exports.hiddenRanges = hiddenRanges;
+module.exports.visibleRuns = visibleRuns;
+module.exports.hopFrom = hopFrom;
+module.exports.emptyPair = emptyPair;
+module.exports.MARKS_COMMAND = MARKS_COMMAND;
+module.exports.MARKS_METHODS = MARKS_METHODS;

@@ -108,6 +108,7 @@ import {
   writeBody, writeIsEmpty, writeTypeOf, writeIsTemporary, writeFallbackName, writeTitleOf, writeUniqueName,
   writeLeavePlan, writeMachine, writeChromeSnapshot, writeChromeRestore, writeHint, writeBrowserWindow, WRITE_METHODS
 } from './write.js';
+import { markTokens, hiddenRanges, visibleRuns, hopFrom, emptyPair, MARKS_COMMAND, MARKS_METHODS } from './marks.js';
 import { installDiagramMethods } from './diagrams.js';
 import { resolveIcorFolders } from './folders.js';
 import { enterCloses } from './pickers.js';
@@ -119,7 +120,7 @@ import {
 /* The App navigation's methods (1.8.0) with the narrow window's, the places', the Workbench's and the counts' (one
    object up to 1.13.0), the chapter rail's, and Write's (1.12.0), each in its own module; then the diagrams' methods.
    In this order, after every module has run, as the single file did. */
-Object.assign(IcorInterfacePlugin.prototype, APP_NAV_METHODS, NARROW_METHODS, PLACE_METHODS, WORKBENCH_METHODS, COUNT_METHODS, CHAPTER_METHODS, WRITE_METHODS);
+Object.assign(IcorInterfacePlugin.prototype, APP_NAV_METHODS, NARROW_METHODS, PLACE_METHODS, WORKBENCH_METHODS, COUNT_METHODS, CHAPTER_METHODS, WRITE_METHODS, MARKS_METHODS);
 installDiagramMethods(IcorInterfacePlugin);
 
 /* Reachable for the gates; not a supported surface for other plugins. */
@@ -231,3 +232,11 @@ module.exports.writeChromeRestore = writeChromeRestore;
 module.exports.writeHint = writeHint;
 module.exports.writeBrowserWindow = writeBrowserWindow;
 module.exports.WRITE_METHODS = WRITE_METHODS;
+/* Hidden formatting marks (2.1.0), the pure parts. */
+module.exports.markTokens = markTokens;
+module.exports.hiddenRanges = hiddenRanges;
+module.exports.visibleRuns = visibleRuns;
+module.exports.hopFrom = hopFrom;
+module.exports.emptyPair = emptyPair;
+module.exports.MARKS_COMMAND = MARKS_COMMAND;
+module.exports.MARKS_METHODS = MARKS_METHODS;

@@ -103,6 +103,17 @@ Your choice always wins over the stage colour.
 sideways; **Keep active tab visible** (in Notes, on by default) scrolls it to
 the tab you switch to.
 
+**Formatting marks, hidden while you write.** On by default (**Hide formatting
+marks**, in Notes). In Live Preview the marks around bold, italic, highlights,
+strikethrough and inline code, and the brackets of links, stay hidden even when
+the cursor is on the word, in the body, callouts and table cells: a link with
+an alias shows only the alias, a web link only its text. Arrows, Backspace and
+Delete work on the letters you see; deleting the last letter of a bold word or
+a link takes its empty marks along. Source mode shows every mark, and the
+command **Show formatting marks** shows them in the note in front until you run
+it again. Headings, lists, quotes, code blocks, embeds and footnotes stay as
+Obsidian draws them.
+
 **The status bar.** Collapsible, on by default. Fold it away with the small
 control at its left edge, bring it back with the round button at the bottom
 right, or bind a hotkey to flip it.
@@ -132,7 +143,10 @@ and this plugin steps aside, so the two never disagree.
 - **The `.html` files you open**, shown in a sandboxed frame. Their own
   scripts run inside that sandbox; a page that loads something from the web
   does so itself, as it would in a browser.
-- **Nothing else.** No notes are read or written.
+- **The note you write in, in Live Preview,** only to hide its formatting
+  marks on screen. The text changes only when you delete: emptying a bold word
+  or a link also removes its two marks, in the same undo step.
+- **Nothing else.** No other notes are read or written.
 
 **Interface itself makes no network connection and starts no process.** Open
 in browser asks your system to open the page in its default browser.

@@ -82,6 +82,8 @@ const DEFAULT_SETTINGS = {
   chapters: true,
   /* 1.12.0: Write's faint hint (esc to leave, # to make an object) kept away */
   writeHideHint: false,
+  /* 2.1.0: formatting marks (**, *, ==, ~~, backticks, link brackets) stay hidden in Live Preview, even under the cursor */
+  hideMarks: true,
 };
 
 /* Before 0.9.0 these three lived in ICOR Objects; its settings are read once, on the first load here. */

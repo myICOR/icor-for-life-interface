@@ -78,6 +78,8 @@ class IcorInterfacePlugin extends Plugin {
     this.startChapters();
     /* 1.12.0: Write, a note in full screen with nothing but the text */
     this.startWrite();
+    /* 2.1.0: formatting marks stay hidden in Live Preview, even under the cursor */
+    this.startMarks();
 
     /* Web pages in a tab (1.6.0), while the setting is on. */
     this.registerHtmlView();

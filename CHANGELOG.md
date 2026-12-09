@@ -2,6 +2,12 @@
 
 All notable changes to ICOR Interface. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-09
+
+- **Formatting marks stay hidden while you write.** In Live Preview, the `**` of bold, the `*` and `_` of italic, `==` highlights, `~~` strikethrough, the backticks of inline code and the brackets of `[[links]]` and `[text](url)` no longer appear when the cursor is on the word: you see the text as it looks, in the body, in callouts and in table cells, as in Typora or Bear. A link with an alias shows only the alias; a web link only its text. Source mode still shows every mark, and headings, lists, quotes, code blocks, embeds, footnotes and properties stay as Obsidian draws them.
+- **Editing stays where it shows.** One arrow press moves one visible letter (never an invisible star), Backspace and Delete remove the letter you see, and deleting the last letter of a bold word or a link takes its empty marks along (one undo brings everything back). ⌘B, ⌘I, undo and accents typed through an input method work as before.
+- **See the marks when you need them:** the command **Show formatting marks** shows them in the note in front, and hides them again (no default key; ⌥⌘/ is free if you want one). To turn it off everywhere: Settings, ICOR Interface, Notes, **Hide formatting marks**. On by default; it needs no theme and no other plugin.
+
 ## [2.0.1] - 2026-12-08
 
 - ICOR kit 1.15.0: clean for the directory's source and CSS scan (Obsidian's createEl, no unnecessary type assertions, no text-decoration-color, clip-path, column-gap or :has in the settings look); nothing behaves differently

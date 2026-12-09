@@ -72,6 +72,9 @@ const options = {
   minify: false,
   banner: { js: banner },
   external: ['obsidian', 'electron', '@codemirror/*', '@lezer/*'],
+  /* 2.1.0: a dynamic import() becomes a require() inside the promise that asks (as ICOR Agents builds it): the editor's
+     CodeMirror is Obsidian's own module, which only require() reaches, and the directory's rules accept import(). */
+  supported: { 'dynamic-import': false },
   /* The entry ends with module.exports = IcorInterfacePlugin and its helpers, as the single file did; in a CommonJS
      bundle that is main.js's own module. */
   logOverride: { 'commonjs-variable-in-esm': 'silent' },
