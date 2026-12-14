@@ -2695,3 +2695,26 @@ body.icor-write .horizontal-main-container { background: var(--background-primar
 .icor-write-done { position: absolute; top: var(--size-4-3, 12px); right: var(--size-4-3, 12px); min-height: var(--ik-touch, 44px); padding: 0 var(--size-4-3, 12px); z-index: 2; color: var(--ik-text-2, var(--text-muted)); font-size: var(--ik-t-body, 14px); background: transparent; border: 0; box-shadow: none; }
 body.icor-write-mobile .workspace-leaf.is-icor-write .markdown-source-view.mod-cm6 .cm-sizer { padding-top: max(10vh, 64px); }
 body.icor-write-mobile .workspace-leaf.is-icor-write .markdown-source-view.mod-cm6 .cm-scroller { padding: 0 var(--size-4-4, 16px); }
+
+/* Workflow labels stay legible with or without the theme or stage colours. */
+.icor-step-label { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; padding: 3px 8px; background: var(--background-secondary); color: var(--text-normal); font-size: var(--font-ui-small); font-weight: 500; }
+.view-actions .icor-step-label { width: auto; min-height: 26px; flex-shrink: 0; }
+.icor-step-label[data-icor-step="Input"] { --step-color: var(--ik-place-input, var(--color-blue)); }
+.icor-step-label[data-icor-step="Control"] { --step-color: var(--ik-place-control, var(--color-green)); }
+.icor-step-label[data-icor-step="Output"] { --step-color: var(--ik-place-output, var(--color-pink)); }
+.icor-step-label[data-icor-step="Refine"] { --step-color: var(--ik-place-refine, var(--color-orange)); }
+.icor-step-label[data-icor-step]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--step-color); }
+.icor-step-guide { line-height: 1.5; }
+.icor-step-guide h3 { margin: 0; }
+.icor-step-guide p { color: var(--text-muted); margin: 8px 0 14px; }
+.icor-step-guide details { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--background-modifier-border); }
+.icor-step-guide summary { cursor: pointer; padding: 6px 0; font-weight: 500; }
+.icor-step-actions, .icor-step-path, .icor-step-guide label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 0; }
+.icor-step-guide label { flex-wrap: nowrap; }
+.icor-step-guide a { display: inline-block; padding-block: 8px; font-size: var(--font-ui-small); }
+.icor-step-path .icor-step-actions { margin-left: auto; }
+.icor-step-label:focus-visible, .icor-step-guide :focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.is-mobile .icor-step-guide :is(button, summary, label) { min-height: 44px; }
+
+.icor-step-selection { overflow-wrap: anywhere; font-weight: 500; border-inline-start: 2px solid var(--background-modifier-border); padding-inline-start: 10px; }
+.icor-step-actions button { min-height: 32px; height: auto; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
