@@ -137,6 +137,9 @@ const INTERFACE_COPY = {
     sub: 'With many tabs open, the row scrolls to the tab you switch to.',
     info: 'INKLINE keeps tab titles readable, so a row of many tabs scrolls sideways. On, the row scrolls just far enough to show the tab you open or switch to. Stacked tabs stay as they are.',
   },
+  workflowBadge: { name: 'Show the ICOR stage', sub: 'Choose a stage in the tab header for next steps and lessons.', info: 'The What next? command works even with the label hidden.' },
+  workflowColour: { name: 'Use stage colours', sub: 'Add a coloured dot beside the stage name.', info: 'Task status and object colours stay the same.' },
+  externalAssets: { name: 'Online page resources', sub: 'Allow web pages to load images, scripts and data online.', info: 'Keep this off unless you trust the pages in this vault. Reload the page after changing this.' },
   openHtml: {
     name: 'Open HTML in Obsidian',
     sub: 'Web pages show in the file tree and open in a tab.',
@@ -225,7 +228,7 @@ function outlineChoices() {
 }
 
 /* The toggles Obsidian's settings search writes straight to their stored key (the page writes them the same way). */
-const SEARCH_TOGGLES = ['quickBar', 'menuKeys', 'roomIcons', 'showBanner', 'showSystem', 'keepActiveTabInView', 'openHtml', 'handwriting', 'diagramsEnabled', 'statusBarCollapsible', 'statusBarButtonOnHover', 'writeHideHint'];
+const SEARCH_TOGGLES = ['quickBar', 'menuKeys', 'roomIcons', 'showBanner', 'showSystem', 'keepActiveTabInView', 'workflowBadge', 'workflowColour', 'externalAssets', 'openHtml', 'handwriting', 'diagramsEnabled', 'statusBarCollapsible', 'statusBarButtonOnHover', 'writeHideHint'];
 
 /* Every setting the page shows, as Obsidian 1.13+'s settings search lists it (kit 1.1.4, searchableSettings): the same
    names and sublines as the page, in its order, with the control Obsidian draws in a search result. The selects are
@@ -257,6 +260,7 @@ function searchRows({ styleOwned = false, autoReveal = null, sections = true, ho
     { ...toggle(C.hideMarks, 'hideMarks'), aliases: ['formatting', 'markdown', 'syntax', 'while you write', 'live preview', 'typora', 'stars', 'asterisks', 'brackets'] },
     { ...toggle(C.chapters, 'chapters'), aliases: ['headings', 'outline', 'table of contents', 'toc'] },
     { ...toggle(C.writeHideHint, 'writeHideHint'), aliases: ['write', 'full screen', 'focus mode', 'distraction free'] },
+    ...['workflowBadge', 'workflowColour', 'externalAssets'].map((key) => toggle(C[key], key)),
     dropdown(C.properties, 'properties', PROPERTY_CHOICES),
     { ...toggle(C.handwriting, 'handwriting'), visible: !styleOwned },
     dropdown(C.outline, 'outlineDepth', outlineChoices()),
@@ -319,6 +323,11 @@ class IcorInterfaceSettingTab extends PluginSettingTab {
     if (key === 'chapters') { await this.set({ chapters: value === true }); this.plugin.syncChapters(); return; }
     if (key === 'hideMarks') { await this.set({ hideMarks: value === true }); this.plugin.refreshMarks(); return; }
     if (key === 'openHtml') { await this.set({ openHtml: value === true }); if (value === true) this.plugin.registerHtmlView(); return; }
+    if (key === 'workflowBadge' || key === 'workflowColour') {
+      await this.set({ [key]: value === true });
+      this.plugin.refreshGuide?.();
+      return;
+    }
     if (SEARCH_TOGGLES.includes(key)) return this.set({ [key]: value === true });
   }
 
@@ -415,6 +424,9 @@ class IcorInterfaceSettingTab extends PluginSettingTab {
     IcorKit.toggleRow(notes.body, { ...C.hideMarks, value: plugin.settings.hideMarks !== false, onChange: (v) => this.setControlValue('hideMarks', v) });
     IcorKit.toggleRow(notes.body, { ...C.chapters, value: plugin.settings.chapters !== false, onChange: (v) => this.setControlValue('chapters', v) });
     IcorKit.toggleRow(notes.body, { ...C.writeHideHint, value: !!plugin.settings.writeHideHint, onChange: (v) => this.set({ writeHideHint: v }) });
+    for (const key of ['workflowBadge', 'workflowColour', 'externalAssets']) {
+      IcorKit.toggleRow(notes.body, { ...C[key], value: !!plugin.settings[key], onChange: (v) => this.setControlValue(key, v) });
+    }
     const props = IcorKit.setRow(notes.body, C.properties);
     IcorKit.select(props, {
       options: PROPERTY_CHOICES, value: this.propertiesValue(), label: C.properties.name,

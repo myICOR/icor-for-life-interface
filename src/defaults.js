@@ -53,6 +53,9 @@ const DEFAULT_SETTINGS = {
   keepActiveTabInView: true,
   /* 1.6.0: .html and .htm in the file tree, the quick switcher and search, opened in a sandboxed tab (see VIEW_HTML) */
   openHtml: true,
+  workflowBadge: true,
+  workflowColour: false,
+  externalAssets: false,
   /* 1.7.0 (INKLINERL): the left navigation, dense (30 px rows, the stage colour in the icon, a small header instead of
      the banner, the groups set apart by space since 1.7.2) or 'rooms' (the coloured blocks and the banner, as before) */
   navStyle: 'dense',

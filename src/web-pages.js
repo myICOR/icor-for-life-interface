@@ -278,6 +278,10 @@ function htmlViewClass(FileViewBase) {
         cls: 'icor-html-frame',
         attr: { sandbox: HTML_SANDBOX, referrerpolicy: 'no-referrer', title: file.name },
       });
+      if (!this.plugin.settings?.externalAssets) {
+        const policy = "default-src 'none'; script-src 'unsafe-inline' data: blob:; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'";
+        page = '<!doctype html><meta http-equiv="Content-Security-Policy" content="' + policy + '">' + page;
+      }
       frame.setAttribute('srcdoc', page);
       const old = this.frame;
       this.frame = frame;

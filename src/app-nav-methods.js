@@ -828,8 +828,17 @@ const APP_NAV_METHODS = {
           if (!this.runCommand('daily-notes')) this.runRibbon(this.ribbonItem("daily-notes:Open today's daily note"), e, row);
         } });
     }
-    /* 1.12.0: Write, quiet under Today: a new note in full screen */
-    if (show('write')) g1.push({ key: 'write', label: 'Write', icon: 'pen-line', active: false, newTab: false, title: 'Write · a new note in full screen', go: () => { void this.writeNew(); } });
+    /* Clicking the sidebar changes the active leaf before go(). Use the visible main pane. */
+    const writingLeaf = () => {
+      const leaf = this.navFrontLeaf?.() || this.writeLeafInFront?.();
+      return leaf?.view?.getViewType?.() === 'markdown' && leaf.view.file ? leaf : null;
+    };
+    if (show('write')) g1.push({ key: 'write', label: 'Write', icon: 'pen-line', active: false, newTab: false, title: 'Write in full screen', go: () => {
+      const leaf = writingLeaf();
+      if (this.writeSession) void this.writeLeave();
+      else if (leaf) { this.activateLeaf(leaf); void this.writeEnter(leaf, { existed: true }); }
+      else void this.writeNew();
+    } });
     if (folders.inbox && show('inbox')) {
       const ni = niFocusInbox;
       /* 1.8.3: Focus's own Inbox count when it sends one (it counts set-aside items its own way: the row equals its view) */

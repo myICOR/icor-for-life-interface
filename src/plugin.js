@@ -32,6 +32,7 @@ import {
 } from './inklinerl.js';
 import { isFolder } from './folders.js';
 import { FolderLookModal } from './folder-look.js';
+import { startGuide } from './workflow.js';
 import { IcorInterfaceSettingTab } from './settings.js';
 
 /** Breaking changes, oldest first (ICOR kit 1.12.0, the update guard): each says what changes in plain words, names the
@@ -83,6 +84,7 @@ class IcorInterfacePlugin extends Plugin {
 
     /* Web pages in a tab (1.6.0), while the setting is on. */
     this.registerHtmlView();
+    startGuide(this);
 
     /* Only offered while the status bar is collapsible: a hotkey that does
        nothing is worse than a command that is not there. */

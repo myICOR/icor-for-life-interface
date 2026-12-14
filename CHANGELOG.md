@@ -2,6 +2,10 @@
 
 All notable changes to ICOR Interface. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-14
+
+- Use What next? for guidance in the current view. An optional header shows your current ICOR stage. Write stays on the visible note. Remote resources for HTML pages are off by default. Enabling them applies to all pages.
+
 ## [2.1.0] - 2026-12-09
 
 - **Formatting marks stay hidden while you write.** In Live Preview, the `**` of bold, the `*` and `_` of italic, `==` highlights, `~~` strikethrough, the backticks of inline code and the brackets of `[[links]]` and `[text](url)` no longer appear when the cursor is on the word: you see the text as it looks, in the body, in callouts and in table cells, as in Typora or Bear. A link with an alias shows only the alias; a web link only its text. Source mode still shows every mark, and headings, lists, quotes, code blocks, embeds, footnotes and properties stay as Obsidian draws them.

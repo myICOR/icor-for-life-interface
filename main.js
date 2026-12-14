@@ -7434,10 +7434,10 @@ function buildTypeFolders(s, palette) {
     const folder = IcorKit.folderIn(s, id);
     const colour = folder && typeColour(s, palette, id, spec.color);
     if (!colour) continue;
-    const label = typeof spec.label === "string" && spec.label.trim() ? spec.label.trim() : id;
+    const label2 = typeof spec.label === "string" && spec.label.trim() ? spec.label.trim() : id;
     const had = out.get(folder);
     if (had && had.ink !== colour.ink) clash.add(folder);
-    else if (!had) out.set(folder, Object.assign({ type: id, label }, colour));
+    else if (!had) out.set(folder, Object.assign({ type: id, label: label2 }, colour));
   }
   for (const f of clash) out.delete(f);
   for (const [folder, t] of [...out]) for (const v of IcorKit.folderVariants(folder)) if (!out.has(v)) out.set(v, t);
@@ -7472,8 +7472,8 @@ function lookWords(look) {
   const own = look.type && look.type.ink !== look.stage.color;
   return own ? `${look.stage.label} stage, in the colour of ${typeNoun(look.type.label)} (${look.type.name})` : `${look.stage.label} stage`;
 }
-function typeNoun(label) {
-  const l = label.toLowerCase();
+function typeNoun(label2) {
+  const l = label2.toLowerCase();
   return /(s|x|ch|sh)$/.test(l) ? `${l}es` : /[^aeiou]y$/.test(l) ? `${l.slice(0, -1)}ies` : `${l}s`;
 }
 var LOOKS = [
@@ -7542,6 +7542,9 @@ var DEFAULT_SETTINGS = {
   keepActiveTabInView: true,
   /* 1.6.0: .html and .htm in the file tree, the quick switcher and search, opened in a sandboxed tab (see VIEW_HTML) */
   openHtml: true,
+  workflowBadge: true,
+  workflowColour: false,
+  externalAssets: false,
   /* 1.7.0 (INKLINERL): the left navigation, dense (30 px rows, the stage colour in the icon, a small header instead of
      the banner, the groups set apart by space since 1.7.2) or 'rooms' (the coloured blocks and the banner, as before) */
   navStyle: "dense",
@@ -8080,12 +8083,12 @@ function htmlViewClass(FileViewBase) {
       el.empty();
       const head = el.createDiv({ cls: "icor-html-head" });
       this.nameEl = head.createDiv({ cls: "icor-html-name", text: file.name, attr: { title: file.path } });
-      const actions = head.createDiv({ cls: "icor-html-actions" });
-      const button = (icon, label, run) => {
-        const b = actions.createEl("button", { cls: "icor-html-btn", attr: { type: "button", "aria-label": label } });
+      const actions2 = head.createDiv({ cls: "icor-html-actions" });
+      const button = (icon, label2, run) => {
+        const b = actions2.createEl("button", { cls: "icor-html-btn", attr: { type: "button", "aria-label": label2 } });
         const ic = b.createSpan({ cls: "icor-html-btn-icon" });
         if (typeof setIcon === "function") setIcon(ic, icon);
-        b.createSpan({ cls: "icor-html-btn-label", text: label });
+        b.createSpan({ cls: "icor-html-btn-label", text: label2 });
         b.addEventListener("click", () => {
           void run();
         });
@@ -8125,6 +8128,10 @@ function htmlViewClass(FileViewBase) {
         cls: "icor-html-frame",
         attr: { sandbox: HTML_SANDBOX, referrerpolicy: "no-referrer", title: file.name }
       });
+      if (!this.plugin.settings?.externalAssets) {
+        const policy = "default-src 'none'; script-src 'unsafe-inline' data: blob:; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'";
+        page = '<!doctype html><meta http-equiv="Content-Security-Policy" content="' + policy + '">' + page;
+      }
       frame.setAttribute("srcdoc", page);
       const old = this.frame;
       this.frame = frame;
@@ -8447,7 +8454,7 @@ var FolderLookModal = class extends Modal {
       });
     });
     new Setting(c).setName("Look").addDropdown((d) => {
-      for (const [k, label] of LOOKS) d.addOption(k, label);
+      for (const [k, label2] of LOOKS) d.addOption(k, label2);
       d.setValue(kind || "none").onChange((v) => {
         void this.change({ kind: v });
       });
@@ -8481,6 +8488,240 @@ var FolderLookModal = class extends Modal {
     if (this.resetButton && typeof this.resetButton.setDisabled === "function") this.resetButton.setDisabled(!changed);
   }
 };
+
+// src/workflow.js
+var lessons = {
+  capture: ["The Capturing Beast", "pkm/the-capturing-beast-18"],
+  quick: ["Catch it in seconds", "digital-note-taking-like-a-pro/catch-it-in-seconds-i-nt-1"],
+  process: ["Workflow 3 · Process", "pkm/workflow-3-process-21"],
+  think: ["Shallow Thinking vs. Deep Thinking", "pkm/shallow-thinking-vs-deep-thinking-14"],
+  plan: ["Weekly Goals and Highlight of the Day", "task-management/weekly-goals-and-highlight-of-the-day-29"],
+  reflect: ["What is Journaling?", "digital-note-taking-like-a-pro/what-is-journaling-2505"],
+  refine: ["What Does Optimization Really Mean?", "automation/what-does-optimization-really-mean-48"],
+  share: ["Workflow 5 · Share", "pkm/workflow-5-share-23"]
+};
+var actions = {
+  line: ["Quick capture", "scratchpad:quick-capture"],
+  write: ["Focus this note", "interface:write-this"],
+  inbox: ["Review the Inbox", "focus:open-inbox"],
+  today: ["Open Today", "focus:open-focus-today"],
+  task: ["Add a task", "planner:add-manual-task"],
+  week: ["Plan this week", "planner:open-week"],
+  habit: ["Open the Agenda", "planner:open-tray"],
+  board: ["Open the board", "planner:open-board"],
+  connect: ["Link this note", "objects:add-link"],
+  journal: ["Write a journal entry", "journal:new-entry"],
+  note: ["New object", "objects:new-object"],
+  map: ["Review the Map", "focus:open-focus-map"]
+};
+var routes = {
+  daily: ["Input", "Catch one thought", "Type @ to link people and companies. End a promise with a space and #task. Keep writing on the next line. Use #review for a loose end.", "quick", ["line", "write", "inbox"]],
+  today: ["Output", "What matters today?", "Today shows your plan. Daily notes hold your words. Use #review for a loose end. Plan a Weekly Goal on today to see your Highlight here.", "plan", ["board", "line", "inbox"]],
+  clip: ["Input", "Will this help me now?", "Use the Capturing Beast before saving. Which current project, Key Element or topic in focus will this help? If nothing fits, let it pass. For web clips, set the Web Clipper template folder to 06 Sources and type to source.", "capture", ["inbox", "note"]],
+  ink: ["Input", "Keep the page or use part of it?", "Lasso only what you want to send for transcription. Review the text, then connect it to the project or person it serves.", "quick", ["inbox"]],
+  inbox: ["Control", "What deserves a next step?", "Choose a line and open it in context. Keep your own idea as a note, someone else’s work as a source, or a commitment as a task. Nothing to do sets it aside.", "process", ["inbox", "write"]],
+  source: ["Control", "What changed after reading?", "This source belongs to your Outer World. Mark it read when finished. Keep your own response separately and link it back to the source and what it helps.", "process", ["connect", "note", "task"]],
+  note: ["Control", "Where will you need this again?", "Connect this thought to a project, topic, person or Key Element. If it needs more thought, set aside time for Deep Thinking.", "think", ["connect", "task", "write"]],
+  project: ["Control", "What moves this project forward?", "Identify the next visible result. Add one task and choose this project in the link field. Star it only if it belongs among this week’s goals.", "plan", ["task", "week"]],
+  habit: ["Control", "When will you practise?", "Open Agenda → Habits. Choose Weekly and select each weekday you want. A flexible number of times per week has no automatic target. Record check-ins on the days you practise.", "plan", ["board", "habit"]],
+  week: ["Output", "Choose the week’s priorities", "Star up to five Weekly Goals as a guide. Link each to a project or habit. The first goal in board order on each day becomes its Highlight. Move a card to change it.", "plan", ["board", "today", "task"]],
+  work: ["Output", "What will you finish?", "Keep the draft with the work. When it is useful to someone else, decide who needs it and what you want them to take away.", "share", ["task", "week"]],
+  journal: ["Refine", "What did you learn?", "Capture what happened in your own words. Connect the entry to the people or projects involved. Decide what to change next time.", "reflect", ["journal", "map"]],
+  review: ["Refine", "What would you change next week?", "Compare activity with your priorities. Opens and mentions show activity. They cannot tell you how much time you spent or whether a goal advanced.", "refine", ["journal", "week"]],
+  agents: ["Refine", "Which decision needs your judgment?", "Name the outcome and the files the bot may use. Check the session, provider and permissions before sending. Review the result before filing it.", "refine", ["journal", "week"]],
+  start: ["Input", "Where do I start?", "Use Today in ICOR Focus for your overview. Daily notes are where you write. If Today is missing, check that Focus is enabled and that your vault matches the course version. Migrating? Try one small set of notes first.", "quick", ["today", "line", "write", "inbox"]]
+};
+function routeFor(plugin, view) {
+  const name = view?.getViewType?.() || "";
+  if (name === "icor-focus-inbox") return "inbox";
+  if (name === "icor-html-view") return "work";
+  if (name === "icor-focus-view") return view.getState?.().tab === "today" ? "today" : "review";
+  if (name === "icor-for-life-planner-tray" && view.activeTab === "habits") return "habit";
+  if (name.includes("icor-for-life-planner")) return "week";
+  if (name.includes("icor-chat")) return "agents";
+  if (name.includes("icor-sqlite") || name === "myicor-dashboard") return "review";
+  if (name.includes("icor-for-life-journal")) return "journal";
+  if (name === "icor-for-life-ink") return "ink";
+  if (name === "icor-for-life-terminal") return "work";
+  if (name === "pdf") return "clip";
+  if (name === "canvas" || name === "icor-canvases") return "note";
+  const file = view?.file;
+  if (!file) return "start";
+  const type = plugin.app.metadataCache.getFileCache(file)?.frontmatter?.type;
+  if (["habit", "source", "project", "journal"].includes(type)) return type;
+  if (type === "handwriting") return "ink";
+  const folder = file.path.split("/")[0];
+  if (/Daily Notes$/i.test(folder)) return "daily";
+  if (/Inbox$/i.test(folder)) return "inbox";
+  if (/Clippings$/i.test(folder)) return "clip";
+  if (/Planner$/i.test(folder)) return "week";
+  const stage = plugin.stageMap?.byFolder.get(folder)?.key;
+  return { input: "daily", output: "work", refine: "agents" }[stage] || "note";
+}
+function label(el, stage, plugin) {
+  el.addClass("icor-step-label");
+  el.setText(stage);
+  if (plugin.settings.workflowColour) el.dataset.icorStep = stage;
+}
+function lesson(parent, key) {
+  const [text, path] = lessons[key];
+  parent.createEl("a", { text: "ICOR Journey · " + text + " ↗", attr: {
+    href: "https://app.myicor.com/courses/" + path,
+    target: "_blank",
+    rel: "noopener noreferrer"
+  } });
+}
+var Guide = class extends Modal {
+  constructor(plugin, view) {
+    super(plugin.app);
+    this.plugin = plugin;
+    this.view = view;
+  }
+  buttons(parent, ids) {
+    const commands = this.app.commands;
+    const row = parent.createDiv("icor-step-actions");
+    for (const id of ids) {
+      const [text, command] = actions[id];
+      const key = "icor-for-life-" + command;
+      if (!commands?.commands?.[key]) continue;
+      const button = row.createEl("button", { text, attr: { type: "button" } });
+      button.addEventListener("click", () => {
+        this.close();
+        if (!commands.executeCommandById(key)) new Notice("This action is unavailable in the current view.");
+      });
+    }
+  }
+  // Read only after the person opens this question. No vault titles in lesson URLs.
+  captureFilter(root) {
+    const filter = root.createEl("details");
+    filter.createEl("summary", { text: "Capturing Beast · What would this help?" });
+    filter.addEventListener("toggle", () => {
+      if (!filter.open || filter.querySelector("p")) return;
+      filter.createEl("p", { text: "Would you use this in your current work? If you cannot say why, leave it where you found it." });
+      const plugins = this.app.plugins?.plugins;
+      const focus = plugins?.["icor-for-life-focus"]?.api?.captureFocus?.();
+      const projects = plugins?.["icor-for-life-planner"]?.api?.projects?.({ status: "active" });
+      for (const [heading, rows] of [["Current projects", projects], ["Key Elements", focus?.areas], ["Topics in focus", focus?.topics], ["Goals this quarter", focus?.goals]]) {
+        if (!Array.isArray(rows) || !rows.length) continue;
+        const group = filter.createEl("details");
+        group.createEl("summary", { text: heading + " · " + rows.length });
+        const list = group.createDiv("icor-step-actions");
+        for (const row of rows) {
+          list.createEl("button", { text: row.name || row.title, attr: { type: "button" } }).addEventListener("click", () => {
+            this.close();
+            this.app.workspace.openLinkText(row.path, "", true);
+          });
+        }
+      }
+      lesson(filter, "capture");
+    });
+  }
+  onOpen() {
+    const route = routeFor(this.plugin, this.view);
+    const [stage, title, copy, course, ids] = routes[route];
+    const root = this.contentEl;
+    root.addClass("icor-step-guide");
+    label(this.titleEl.createSpan(), stage, this.plugin);
+    root.createEl("h3", { text: title });
+    root.createEl("p", { text: copy });
+    const selected = route === "inbox" && this.app.plugins?.plugins?.["icor-for-life-focus"]?.api?.inboxSelection?.();
+    if (selected) {
+      root.createDiv({ cls: "icor-step-selection", text: selected.title });
+      const row = root.createDiv("icor-step-actions");
+      for (const action of selected.actions) {
+        const label2 = action.id.startsWith("carry-") ? "Create " + action.id.slice(6) + " and link" : action.label;
+        row.createEl("button", { text: label2, attr: { type: "button" } }).addEventListener("click", () => {
+          this.close();
+          action.run();
+        });
+      }
+    } else this.buttons(root, ids);
+    lesson(root, course);
+    if (["source", "inbox", "daily", "today", "start"].includes(route)) this.captureFilter(root);
+    if (route === "review") {
+      const planner = this.app.plugins?.plugins?.["icor-for-life-planner"]?.api;
+      if (planner?.week) {
+        const summary = root.createEl("p");
+        Promise.resolve(planner.week()).then((data) => {
+          const goals = data?.weeklyGoals;
+          if (!Array.isArray(goals) || !summary.isConnected) return;
+          const done = goals.filter((g) => g.done).length;
+          summary.setText("This week · " + done + " of " + goals.length + " Weekly Goals complete. What will you change?");
+        }).catch(() => summary.remove());
+      }
+    }
+    if (["source", "note", "inbox", "clip"].includes(route)) {
+      const lab = root.createEl("details", { cls: "icor-step-lab" });
+      lab.createEl("summary", { text: "Thought Lab · Is this worth acting on?" });
+      const questions = ["Does it significantly change what I know?", "Is it worth exploring in depth?", "Does it affect a current or upcoming project?", "Is there an immediate next step?"];
+      const result = root.createDiv("icor-step-result");
+      const boxes = questions.map((text) => {
+        const row = lab.createEl("label");
+        const box = row.createEl("input", { attr: { type: "checkbox" } });
+        row.createSpan({ text });
+        box.addEventListener("change", () => {
+          result.empty();
+          const yes = boxes.some((b) => b.checked);
+          const act = boxes[3].checked;
+          result.createEl("p", { text: act ? "Name the next action. Link it to the work it serves." : yes ? "Schedule Deep Thinking. Write down the question you want to answer." : "Let it go or keep it with a link and a reason to return." });
+          this.buttons(result, yes ? ["task", "write"] : ["connect", "inbox"]);
+        });
+        return box;
+      });
+      lab.append(result);
+      result.createEl("p", { text: "If all four answers are no, let it go or keep it with context." });
+      lesson(lab, course === "think" ? "process" : "think");
+    }
+    const nav = root.createEl("details");
+    nav.createEl("summary", { text: "How the four stages fit together" });
+    for (const [s, explanation, id] of [["Input", "Catch a thought", "line"], ["Control", "Decide what to keep", "inbox"], ["Output", "Plan and do the work", "week"], ["Refine", "Review what changed", "journal"]]) {
+      const row = nav.createDiv("icor-step-path");
+      label(row.createSpan(), s, this.plugin);
+      row.createSpan({ text: explanation });
+      this.buttons(row, [id]);
+    }
+    if (!this.app.commands?.commands?.["icor-for-life-focus:open-focus-today"]) nav.createEl("p", { text: routes.start[2] });
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+function startGuide(plugin) {
+  const ws = plugin.app.workspace;
+  const open = () => new Guide(plugin, ws.activeLeaf?.view).open();
+  plugin.addCommand({ id: "workflow-guide", name: "What next? Open the ICOR workflow guide", icon: "compass", callback: open });
+  let button, active;
+  const refresh = () => {
+    const view = ws.activeLeaf?.view;
+    if (button && (active !== view || !button.isConnected || !plugin.settings.workflowBadge)) {
+      button.remove();
+      button = null;
+    }
+    if (!plugin.settings.workflowBadge || !view?.addAction) return;
+    if (!button) {
+      active = view;
+      button = view.addAction("compass", "What next?", open);
+      if (!button) return;
+      button.setAttribute("role", "button");
+      button.tabIndex = 0;
+      button.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          event.stopPropagation();
+          open();
+        }
+      });
+    }
+    const stage = routes[routeFor(plugin, view)][0];
+    delete button.dataset.icorStep;
+    label(button, stage, plugin);
+    button.setAttribute("aria-label", stage + " · What next?");
+  };
+  plugin.refreshGuide = refresh;
+  for (const event of ["active-leaf-change", "file-open", "icor-focus-tab-change"]) plugin.registerEvent(ws.on(event, refresh));
+  ws.onLayoutReady(refresh);
+  plugin.register?.(() => button?.remove());
+}
 
 // src/settings.js
 var INTERFACE_COPY = {
@@ -8594,6 +8835,9 @@ var INTERFACE_COPY = {
     sub: "With many tabs open, the row scrolls to the tab you switch to.",
     info: "INKLINE keeps tab titles readable, so a row of many tabs scrolls sideways. On, the row scrolls just far enough to show the tab you open or switch to. Stacked tabs stay as they are."
   },
+  workflowBadge: { name: "Show the ICOR stage", sub: "Choose a stage in the tab header for next steps and lessons.", info: "The What next? command works even with the label hidden." },
+  workflowColour: { name: "Use stage colours", sub: "Add a coloured dot beside the stage name.", info: "Task status and object colours stay the same." },
+  externalAssets: { name: "Online page resources", sub: "Allow web pages to load images, scripts and data online.", info: "Keep this off unless you trust the pages in this vault. Reload the page after changing this." },
   openHtml: {
     name: "Open HTML in Obsidian",
     sub: "Web pages show in the file tree and open in a tab.",
@@ -8668,7 +8912,7 @@ function outlineChoices() {
   for (let i = 1; i <= 6; i++) depths.push([String(i), i === 1 ? "H1 only" : `H1 to H${i}`]);
   return depths;
 }
-var SEARCH_TOGGLES = ["quickBar", "menuKeys", "roomIcons", "showBanner", "showSystem", "keepActiveTabInView", "openHtml", "handwriting", "diagramsEnabled", "statusBarCollapsible", "statusBarButtonOnHover", "writeHideHint"];
+var SEARCH_TOGGLES = ["quickBar", "menuKeys", "roomIcons", "showBanner", "showSystem", "keepActiveTabInView", "workflowBadge", "workflowColour", "externalAssets", "openHtml", "handwriting", "diagramsEnabled", "statusBarCollapsible", "statusBarButtonOnHover", "writeHideHint"];
 function searchRows({ styleOwned = false, autoReveal = null, sections = true, homeSub = INTERFACE_COPY.home.sub, appNav = false } = {}) {
   const C = INTERFACE_COPY;
   const toggle = (c, key) => ({ name: c.name, sub: c.sub, control: { type: "toggle", key } });
@@ -8695,6 +8939,7 @@ function searchRows({ styleOwned = false, autoReveal = null, sections = true, ho
     { ...toggle(C.hideMarks, "hideMarks"), aliases: ["formatting", "markdown", "syntax", "while you write", "live preview", "typora", "stars", "asterisks", "brackets"] },
     { ...toggle(C.chapters, "chapters"), aliases: ["headings", "outline", "table of contents", "toc"] },
     { ...toggle(C.writeHideHint, "writeHideHint"), aliases: ["write", "full screen", "focus mode", "distraction free"] },
+    ...["workflowBadge", "workflowColour", "externalAssets"].map((key) => toggle(C[key], key)),
     dropdown(C.properties, "properties", PROPERTY_CHOICES),
     { ...toggle(C.handwriting, "handwriting"), visible: !styleOwned },
     dropdown(C.outline, "outlineDepth", outlineChoices()),
@@ -8770,6 +9015,11 @@ var IcorInterfaceSettingTab = class extends PluginSettingTab {
     if (key === "openHtml") {
       await this.set({ openHtml: value === true });
       if (value === true) this.plugin.registerHtmlView();
+      return;
+    }
+    if (key === "workflowBadge" || key === "workflowColour") {
+      await this.set({ [key]: value === true });
+      this.plugin.refreshGuide?.();
       return;
     }
     if (SEARCH_TOGGLES.includes(key)) return this.set({ [key]: value === true });
@@ -8877,6 +9127,9 @@ var IcorInterfaceSettingTab = class extends PluginSettingTab {
     IcorKit.toggleRow(notes.body, { ...C.hideMarks, value: plugin.settings.hideMarks !== false, onChange: (v) => this.setControlValue("hideMarks", v) });
     IcorKit.toggleRow(notes.body, { ...C.chapters, value: plugin.settings.chapters !== false, onChange: (v) => this.setControlValue("chapters", v) });
     IcorKit.toggleRow(notes.body, { ...C.writeHideHint, value: !!plugin.settings.writeHideHint, onChange: (v) => this.set({ writeHideHint: v }) });
+    for (const key of ["workflowBadge", "workflowColour", "externalAssets"]) {
+      IcorKit.toggleRow(notes.body, { ...C[key], value: !!plugin.settings[key], onChange: (v) => this.setControlValue(key, v) });
+    }
     const props = IcorKit.setRow(notes.body, C.properties);
     IcorKit.select(props, {
       options: PROPERTY_CHOICES,
@@ -9272,6 +9525,7 @@ var IcorInterfacePlugin = class extends Plugin {
     this.startWrite();
     this.startMarks();
     this.registerHtmlView();
+    startGuide(this);
     this.addCommand({
       id: "toggle-status-bar",
       name: "Toggle status bar",
@@ -9504,14 +9758,14 @@ var IcorInterfacePlugin = class extends Plugin {
       const foot = doc.createElement("div");
       foot.className = "prompt-instructions icor-k-foot";
       const mac = this.isMac();
-      for (const [keys, label] of [["↑ ↓", "to choose"], ["↵", "to run"], [mac ? "esc" : "Esc", "to close"]]) {
+      for (const [keys, label2] of [["↑ ↓", "to choose"], ["↵", "to run"], [mac ? "esc" : "Esc", "to close"]]) {
         const ins = doc.createElement("div");
         ins.className = "prompt-instruction";
         const k = doc.createElement("span");
         k.className = "prompt-instruction-command";
         k.textContent = keys;
         const t = doc.createElement("span");
-        t.textContent = label;
+        t.textContent = label2;
         ins.append(k, t);
         foot.appendChild(ins);
       }
@@ -10585,9 +10839,9 @@ var IcorInterfacePlugin = class extends Plugin {
     const found = this.collapseButton();
     const folded = !!(found && found.folded);
     setIcon(el, folded ? EXPAND_ICON : COLLAPSE_ICON);
-    const label = folded ? EXPAND_LABEL : COLLAPSE_LABEL;
-    if (typeof setTooltip === "function") setTooltip(el, label);
-    else el.setAttribute("aria-label", label);
+    const label2 = folded ? EXPAND_LABEL : COLLAPSE_LABEL;
+    if (typeof setTooltip === "function") setTooltip(el, label2);
+    else el.setAttribute("aria-label", label2);
   }
   /* Obsidian's executeCommandById answers true whenever the command exists, even when its own check said no (1.15.1),
      so the two reasons it cannot run are asked first: no open note, or no File explorer to show it in. */
@@ -12332,8 +12586,8 @@ function folderPlaceViewClass(ItemViewBase) {
 var PLACE_METHODS = {
   /* 1.10.0: a navigation row for a folder with no Base: the folder as a place in the main area (FOLDER_PLACE_VIEW). An
      open tab of the same folder is used again; ⌘-click opens a new tab. */
-  folderPlaceRow(key, label, icon, folder, active, extra) {
-    return Object.assign({ key, label, icon, active: active === key, newTab: true, go: (e, row, newTab) => {
+  folderPlaceRow(key, label2, icon, folder, active, extra) {
+    return Object.assign({ key, label: label2, icon, active: active === key, newTab: true, go: (e, row, newTab) => {
       void this.openFolderPlace(folder, newTab);
     } }, extra || {});
   },
@@ -13664,15 +13918,15 @@ var APP_NAV_METHODS = {
       const f = folderOfType("document");
       if (f && f !== notes) out.push({ key: "documents", label: "Documents", icon: icon("document", "file-badge"), type: "document", folder: f, base: this.baseOf(f) });
       else {
-        const label = String(types.document.label || "Document");
-        const plural = /s$/i.test(label) ? label : `${label}s`;
+        const label2 = String(types.document.label || "Document");
+        const plural = /s$/i.test(label2) ? label2 : `${label2}s`;
         const base = [`${notes}/${plural}.base`].find(has) || null;
         out.push({ key: "documents", label: "Documents", icon: icon("document", "file-badge"), type: "document", folder: notes, base, byType: true });
       }
     }
-    const own = (key, label, t, fb, folder) => {
+    const own = (key, label2, t, fb, folder) => {
       const f = folder !== void 0 ? folder : folderOfType(t);
-      if (f && f !== notes) out.push({ key, label, icon: icon(t, fb), type: t, folder: f, base: this.baseOf(f) });
+      if (f && f !== notes) out.push({ key, label: label2, icon: icon(t, fb), type: t, folder: f, base: this.baseOf(f) });
     };
     own("handwriting", "Handwriting", "handwriting", "pen-line");
     if (types.handwriting && !out.some((x) => x.key === "handwriting")) out.push({ key: "handwriting", label: "Handwriting", icon: icon("handwriting", "pen-line"), type: "handwriting", folder: folderOfType("handwriting") || folders.inbox || notes, base: null, byType: true });
@@ -13737,9 +13991,9 @@ var APP_NAV_METHODS = {
       chat: niChat ? { children: bots, rooms: Array.isArray(niChat.rooms) ? niChat.rooms : [] } : null
     };
     const active = this.activePlace(folders, ctx);
-    const fileRow = (key, label, icon, path, extra) => path ? Object.assign({
+    const fileRow = (key, label2, icon, path, extra) => path ? Object.assign({
       key,
-      label,
+      label: label2,
       icon,
       active: active === key,
       newTab: true,
@@ -13747,18 +14001,18 @@ var APP_NAV_METHODS = {
         if (!this.openPath(path, newTab)) this.revealInFiles(path);
       }
     }, extra || {}) : null;
-    const folderRow = (key, label, icon, folder, extra) => {
+    const folderRow = (key, label2, icon, folder, extra) => {
       if (!folder) return null;
       const base = Object.prototype.hasOwnProperty.call(bases, key) ? bases[key] : this.baseOf(folder, key === "contacts" ? folders.people : null);
-      return base ? fileRow(key, label, icon, base, extra) : this.folderPlaceRow(key, label, icon, folder, active, extra);
+      return base ? fileRow(key, label2, icon, base, extra) : this.folderPlaceRow(key, label2, icon, folder, active, extra);
     };
-    const ribbonRow = (key, label, icon, pluginId, extra) => {
+    const ribbonRow = (key, label2, icon, pluginId, extra) => {
       const it = this.ribbonItemOfPlugin(pluginId);
       const ni = nav(pluginId, key);
       if (!it && !ni) return null;
       return Object.assign({
         key,
-        label,
+        label: label2,
         icon,
         active: active === key,
         newTab: !!ni,
@@ -13803,21 +14057,30 @@ var APP_NAV_METHODS = {
         }
       });
     }
-    if (show("write")) g1.push({ key: "write", label: "Write", icon: "pen-line", active: false, newTab: false, title: "Write · a new note in full screen", go: () => {
-      void this.writeNew();
+    const writingLeaf = () => {
+      const leaf = this.navFrontLeaf?.() || this.writeLeafInFront?.();
+      return leaf?.view?.getViewType?.() === "markdown" && leaf.view.file ? leaf : null;
+    };
+    if (show("write")) g1.push({ key: "write", label: "Write", icon: "pen-line", active: false, newTab: false, title: "Write in full screen", go: () => {
+      const leaf = writingLeaf();
+      if (this.writeSession) void this.writeLeave();
+      else if (leaf) {
+        this.activateLeaf(leaf);
+        void this.writeEnter(leaf, { existed: true });
+      } else void this.writeNew();
     } });
     if (folders.inbox && show("inbox")) {
       const ni = niFocusInbox;
       const fc = s.appNavCounts === false ? null : navFocusCount(ni);
       const n = fc !== null ? fc : counts.inbox;
-      const label = fc !== null && n && typeof ni.metaLabel === "string" && ni.metaLabel ? ni.metaLabel : n ? `${n} in the inbox` : "";
+      const label2 = fc !== null && n && typeof ni.metaLabel === "string" && ni.metaLabel ? ni.metaLabel : n ? `${n} in the inbox` : "";
       g1.push({
         key: "inbox",
         label: "Inbox",
         icon: "inbox",
         active: active === "inbox",
         meta: navCount(n),
-        metaLabel: label,
+        metaLabel: label2,
         reveal: ni ? void 0 : folders.inbox,
         go: () => {
           if (ni) ni.open(false);
@@ -13940,8 +14203,8 @@ var APP_NAV_METHODS = {
         if (t.more.length) rows.push({ key: "tools:fewer", kind: "more", label: "Fewer", go: () => this.navToggle("toolsMore", false) });
       } else if (t.more.length) rows.push({ key: "tools:more", kind: "more", label: `${t.more.length} more`, go: () => this.navToggle("toolsMore", true) });
       if (total) {
-        const label = { key: "tools", kind: "label", label: "Tools", meta: folds.tools || s.appNavCounts === false ? "" : String(total), open: !!folds.tools, children: [] };
-        groups.push({ label, rows: folds.tools ? rows.map((r) => Object.assign({ parent: "tools" }, r)) : [] });
+        const label2 = { key: "tools", kind: "label", label: "Tools", meta: folds.tools || s.appNavCounts === false ? "" : String(total), open: !!folds.tools, children: [] };
+        groups.push({ label: label2, rows: folds.tools ? rows.map((r) => Object.assign({ parent: "tools" }, r)) : [] });
       }
     }
     let foot = null;
@@ -15330,8 +15593,8 @@ var DiagramModal = class extends Modal {
     this.holder.appendChild(svg);
     c.createDiv({ cls: "icor-diag-kicker", text: "DIAGRAM" });
     const controls = c.createDiv("icor-diag-controls");
-    const btn = (icon, label, fn) => {
-      const b = controls.createEl("button", { cls: "icor-diag-ctl", attr: { "aria-label": label } });
+    const btn = (icon, label2, fn) => {
+      const b = controls.createEl("button", { cls: "icor-diag-ctl", attr: { "aria-label": label2 } });
       setIcon(b, icon);
       this.listen(b, "click", fn);
     };
